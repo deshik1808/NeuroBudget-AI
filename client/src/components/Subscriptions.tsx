@@ -101,7 +101,7 @@ export default function Subscriptions() {
 
               <div>
                 <p className="text-2xl font-bold font-mono" data-testid={`text-amount-${subscription.id}`}>
-                  ${subscription.amount.toFixed(2)}
+                  ₹{subscription.amount.toFixed(2)}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   per {subscription.billingCycle === "monthly" ? "month" : "year"}

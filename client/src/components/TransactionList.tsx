@@ -109,9 +109,9 @@ export default function TransactionList() {
                       data-testid={`text-amount-${transaction.id}`}
                     >
                       {transaction.type === "income" ? "+" : ""}
-                      {new Intl.NumberFormat("en-US", {
+                      {new Intl.NumberFormat("en-IN", {
                         style: "currency",
-                        currency: "USD",
+                        currency: "INR",
                       }).format(Math.abs(transaction.amount))}
                     </td>
                     <td className="py-3 text-right">
@@ -172,9 +172,9 @@ export default function TransactionList() {
                       data-testid={`text-amount-${transaction.id}`}
                     >
                       {transaction.type === "income" ? "+" : ""}
-                      {new Intl.NumberFormat("en-US", {
+                      {new Intl.NumberFormat("en-IN", {
                         style: "currency",
-                        currency: "USD",
+                        currency: "INR",
                       }).format(Math.abs(transaction.amount))}
                     </p>
                   </div>

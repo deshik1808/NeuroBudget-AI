@@ -75,11 +75,11 @@ export default function BudgetEditor() {
                   </div>
                   <p className="text-sm text-muted-foreground" data-testid={`text-budget-amounts-${category.id}`}>
                     <span className="font-mono font-semibold">
-                      ${category.spent.toFixed(2)}
+                      ₹{category.spent.toFixed(2)}
                     </span>{" "}
                     of{" "}
                     <span className="font-mono">
-                      ${category.allocated.toFixed(2)}
+                      ₹{category.allocated.toFixed(2)}
                     </span>
                   </p>
                 </div>
