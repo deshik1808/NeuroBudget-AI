@@ -11,27 +11,53 @@ import {
 } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { Plus } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/api";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AddTransactionForm() {
+  const { toast } = useToast();
   const [type, setType] = useState<"income" | "expense">("expense");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
 
+  const createTransaction = useMutation({
+    mutationFn: (data: any) => apiRequest("/api/transactions", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      toast({
+        title: "Transaction added",
+        description: "Your transaction has been recorded successfully",
+      });
+      setAmount("");
+      setCategory("");
+      setDescription("");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add transaction",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Add transaction triggered", {
+    createTransaction.mutate({
+      amount: parseFloat(amount),
       type,
-      amount,
       category,
       description,
       date,
     });
-    // TODO: Implement transaction submission logic
-    setAmount("");
-    setCategory("");
-    setDescription("");
   };
 
   return (
@@ -127,9 +153,14 @@ export default function AddTransactionForm() {
           </div>
         </div>
 
-        <Button type="submit" className="w-full sm:w-auto" data-testid="button-submit-transaction">
+        <Button 
+          type="submit" 
+          className="w-full sm:w-auto" 
+          data-testid="button-submit-transaction"
+          disabled={createTransaction.isPending}
+        >
           <Plus className="mr-2 h-4 w-4" />
-          Add Transaction
+          {createTransaction.isPending ? "Adding..." : "Add Transaction"}
         </Button>
       </form>
     </Card>

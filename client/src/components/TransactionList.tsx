@@ -1,62 +1,66 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Edit, Trash2 } from "lucide-react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import type { Transaction } from "@shared/schema";
+import { apiRequest } from "@/lib/api";
+import { queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
-interface Transaction {
-  id: string;
-  date: string;
-  description: string;
-  category: string;
-  amount: number;
-  type: "income" | "expense";
+interface TransactionListProps {
+  currentMonth: string;
 }
 
-export default function TransactionList() {
-  // TODO: Remove mock data - replace with real data from API
-  const transactions: Transaction[] = [
-    {
-      id: "1",
-      date: "2024-11-08",
-      description: "Monthly Salary",
-      category: "Salary",
-      amount: 5000,
-      type: "income",
+export default function TransactionList({ currentMonth }: TransactionListProps) {
+  const { toast } = useToast();
+  const [year, month] = currentMonth.split("-").map(Number);
+  const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+  const lastDay = new Date(year, month, 0).getDate();
+  const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+
+  const { data: transactions = [], isLoading } = useQuery<Transaction[]>({
+    queryKey: ["/api/transactions", startDate, endDate],
+    queryFn: () => apiRequest(`/api/transactions?startDate=${startDate}&endDate=${endDate}`),
+  });
+
+  const deleteTransaction = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/transactions/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      toast({
+        title: "Transaction deleted",
+        description: "The transaction has been removed",
+      });
     },
-    {
-      id: "2",
-      date: "2024-11-07",
-      description: "Grocery Shopping",
-      category: "Groceries",
-      amount: -120.5,
-      type: "expense",
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to delete transaction",
+        variant: "destructive",
+      });
     },
-    {
-      id: "3",
-      date: "2024-11-05",
-      description: "Electric Bill",
-      category: "Utilities",
-      amount: -85.0,
-      type: "expense",
-    },
-    {
-      id: "4",
-      date: "2024-11-03",
-      description: "Freelance Project",
-      category: "Freelance",
-      amount: 800,
-      type: "income",
-    },
-  ];
+  });
 
   const handleEdit = (id: string) => {
     console.log("Edit transaction triggered", id);
-    // TODO: Implement edit transaction functionality
+    // TODO: Implement edit transaction functionality with modal
   };
 
   const handleDelete = (id: string) => {
-    console.log("Delete transaction triggered", id);
-    // TODO: Implement delete transaction functionality
+    deleteTransaction.mutate(id);
   };
+
+  if (isLoading) {
+    return (
+      <Card className="p-6">
+        <h2 className="mb-4 text-lg font-semibold">Recent Transactions</h2>
+        <div className="py-8 text-center text-muted-foreground">
+          <p>Loading transactions...</p>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card className="p-6">
@@ -112,7 +116,7 @@ export default function TransactionList() {
                       {new Intl.NumberFormat("en-IN", {
                         style: "currency",
                         currency: "INR",
-                      }).format(Math.abs(transaction.amount))}
+                      }).format(parseFloat(transaction.amount))}
                     </td>
                     <td className="py-3 text-right">
                       <div className="flex justify-end gap-1">
@@ -175,7 +179,7 @@ export default function TransactionList() {
                       {new Intl.NumberFormat("en-IN", {
                         style: "currency",
                         currency: "INR",
-                      }).format(Math.abs(transaction.amount))}
+                      }).format(parseFloat(transaction.amount))}
                     </p>
                   </div>
                 </div>

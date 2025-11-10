@@ -6,19 +6,37 @@ import BudgetEditor from "@/components/BudgetEditor";
 import Subscriptions from "@/components/Subscriptions";
 import AiInsights from "@/components/AiInsights";
 import { TrendingUp, TrendingDown, Wallet, PiggyBank } from "lucide-react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/api";
 
 export default function Dashboard() {
-  // TODO: Replace with real data from API
-  const dashboardData = {
-    income: 5800,
-    expenses: 3245.5,
-    balance: 2554.5,
-    remaining: 1150,
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  });
+
+  // Fetch dashboard metrics
+  const { data: metrics, isLoading } = useQuery<{
+    income: number;
+    expenses: number;
+    balance: number;
+    remaining: number;
+  }>({
+    queryKey: ["/api/dashboard", currentMonth],
+    queryFn: () => apiRequest(`/api/dashboard/${currentMonth}`),
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+  });
+
+  const handleMonthChange = (newMonth: Date) => {
+    const monthStr = `${newMonth.getFullYear()}-${String(newMonth.getMonth() + 1).padStart(2, "0")}`;
+    setCurrentMonth(monthStr);
   };
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header onMonthChange={handleMonthChange} currentMonth={currentMonth} />
       <main className="mx-auto max-w-7xl px-4 py-6" role="main">
         <div className="space-y-6">
           <section aria-labelledby="dashboard-heading">
@@ -28,7 +46,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
               <DashboardCard
                 title="Total Income"
-                amount={dashboardData.income}
+                amount={isLoading ? 0 : (metrics?.income || 0)}
                 icon={TrendingUp}
                 trend="+12% from last month"
                 trendPositive={true}
@@ -36,7 +54,7 @@ export default function Dashboard() {
               />
               <DashboardCard
                 title="Total Expenses"
-                amount={dashboardData.expenses}
+                amount={isLoading ? 0 : (metrics?.expenses || 0)}
                 icon={TrendingDown}
                 trend="+5% from last month"
                 trendPositive={false}
@@ -44,13 +62,13 @@ export default function Dashboard() {
               />
               <DashboardCard
                 title="Balance"
-                amount={dashboardData.balance}
+                amount={isLoading ? 0 : (metrics?.balance || 0)}
                 icon={Wallet}
                 testId="card-balance"
               />
               <DashboardCard
                 title="Remaining Budget"
-                amount={dashboardData.remaining}
+                amount={isLoading ? 0 : (metrics?.remaining || 0)}
                 icon={PiggyBank}
                 trend="77% of monthly budget"
                 trendPositive={true}
@@ -71,14 +89,14 @@ export default function Dashboard() {
               <h2 id="transactions-heading" className="sr-only">
                 Transaction History
               </h2>
-              <TransactionList />
+              <TransactionList currentMonth={currentMonth} />
             </section>
 
             <section aria-labelledby="budget-heading">
               <h2 id="budget-heading" className="sr-only">
                 Budget Management
               </h2>
-              <BudgetEditor />
+              <BudgetEditor currentMonth={currentMonth} />
             </section>
           </div>
 
@@ -93,7 +111,7 @@ export default function Dashboard() {
             <h2 id="insights-heading" className="sr-only">
               AI-Powered Financial Insights
             </h2>
-            <AiInsights />
+            <AiInsights currentMonth={currentMonth} />
           </section>
         </div>
       </main>

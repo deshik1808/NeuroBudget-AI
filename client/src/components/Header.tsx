@@ -1,30 +1,65 @@
 import { Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
-export default function Header() {
-  const [currentMonth, setCurrentMonth] = useState(new Date());
+interface HeaderProps {
+  onMonthChange: (newMonth: Date) => void;
+  currentMonth: string;
+}
+
+export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
+  const { toast } = useToast();
+  const [year, month] = currentMonth.split("-").map(Number);
+  const currentDate = new Date(year, month - 1, 1);
 
   const handlePreviousMonth = () => {
-    const newDate = new Date(currentMonth);
+    const newDate = new Date(currentDate);
     newDate.setMonth(newDate.getMonth() - 1);
-    setCurrentMonth(newDate);
-    console.log("Previous month triggered", newDate);
+    onMonthChange(newDate);
   };
 
   const handleNextMonth = () => {
-    const newDate = new Date(currentMonth);
+    const newDate = new Date(currentDate);
     newDate.setMonth(newDate.getMonth() + 1);
-    setCurrentMonth(newDate);
-    console.log("Next month triggered", newDate);
+    onMonthChange(newDate);
   };
 
-  const handleExport = () => {
-    console.log("Export CSV triggered");
-    // TODO: Implement CSV export functionality
+  const handleExport = async () => {
+    try {
+      const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
+      const lastDay = new Date(year, month, 0).getDate();
+      const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+
+      const response = await fetch(
+        `/api/export/transactions?startDate=${startDate}&endDate=${endDate}`
+      );
+      
+      if (!response.ok) throw new Error("Export failed");
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `transactions-${currentMonth}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      toast({
+        title: "Export successful",
+        description: "Your transactions have been exported to CSV",
+      });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description: "Failed to export transactions",
+        variant: "destructive",
+      });
+    }
   };
 
-  const monthYear = currentMonth.toLocaleDateString("en-US", {
+  const monthYear = currentDate.toLocaleDateString("en-US", {
     month: "long",
     year: "numeric",
   });
