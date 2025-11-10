@@ -18,9 +18,9 @@ export default function DashboardCard({
   trendPositive,
   testId,
 }: DashboardCardProps) {
-  const formattedAmount = new Intl.NumberFormat("en-US", {
+  const formattedAmount = new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "USD",
+    currency: "INR",
   }).format(amount);
 
   return (
