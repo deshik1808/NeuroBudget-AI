@@ -83,9 +83,20 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["var(--font-sans)"],
+        sans: ["Inter", "var(--font-sans)"],
         serif: ["var(--font-serif)"],
-        mono: ["var(--font-mono)"],
+        mono: ["JetBrains Mono", "var(--font-mono)"],
+        display: ["Inter Tight", "Satoshi", "Inter", "system-ui", "sans-serif"],
+      },
+      backdropBlur: {
+        xs: "2px",
+        "3xl": "64px",
+      },
+      boxShadow: {
+        "glass": "0 8px 32px 0 rgba(14, 17, 22, 0.1)",
+        "glass-lg": "0 12px 48px 0 rgba(14, 17, 22, 0.15)",
+        "glow": "0 0 20px rgba(22, 196, 127, 0.3)",
+        "glow-lg": "0 0 40px rgba(22, 196, 127, 0.4)",
       },
       keyframes: {
         "accordion-down": {
@@ -96,10 +107,25 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        "fade-up": {
+          from: { opacity: "0", transform: "translateY(20px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "slide-in": {
+          from: { transform: "translateX(-100%)" },
+          to: { transform: "translateX(0)" },
+        },
+        "shimmer": {
+          "0%": { backgroundPosition: "-1000px 0" },
+          "100%": { backgroundPosition: "1000px 0" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "fade-up": "fade-up 0.6s ease-out",
+        "slide-in": "slide-in 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+        "shimmer": "shimmer 2s linear infinite",
       },
     },
   },
