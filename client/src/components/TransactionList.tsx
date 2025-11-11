@@ -1,13 +1,15 @@
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Edit, Trash2 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import type { Transaction } from "@shared/schema";
+import type { Transaction, InsertTransaction } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { getTransactionsByDateRange, deleteTransaction as deleteTransactionDb } from "@/lib/supabase-db";
+import { getTransactionsByDateRange, deleteTransaction as deleteTransactionDb, updateTransaction } from "@/lib/supabase-db";
 import { startOfMonth, endOfMonth } from "@/utils/date";
+import TransactionFormDialog from "./TransactionFormDialog";
 
 interface TransactionListProps {
   currentMonth: string;
@@ -15,6 +17,8 @@ interface TransactionListProps {
 
 export default function TransactionList({ currentMonth }: TransactionListProps) {
   const { toast } = useToast();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | undefined>();
   const startDate = startOfMonth(currentMonth);
   const endDate = endOfMonth(currentMonth);
 
@@ -42,13 +46,47 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
     },
   });
 
+  const updateTransactionMutation = useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Partial<InsertTransaction> }) =>
+      updateTransaction(id, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      toast({
+        title: "Transaction updated",
+        description: "Your transaction has been updated successfully",
+      });
+      setDialogOpen(false);
+      setSelectedTransaction(undefined);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update transaction",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleEdit = (id: string) => {
-    console.log("Edit transaction triggered", id);
-    // TODO: Implement edit transaction functionality with modal
+    const transaction = transactions.find((t) => t.id === id);
+    if (transaction) {
+      setSelectedTransaction(transaction);
+      setDialogOpen(true);
+    }
   };
 
   const handleDelete = (id: string) => {
     deleteTransaction.mutate(id);
+  };
+
+  const handleFormSubmit = (data: InsertTransaction) => {
+    if (selectedTransaction) {
+      updateTransactionMutation.mutate({
+        id: selectedTransaction.id,
+        updates: data,
+      });
+    }
   };
 
   if (isLoading) {
@@ -242,6 +280,15 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
           </div>
         </>
       )}
+
+      <TransactionFormDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onSubmit={handleFormSubmit}
+        transaction={selectedTransaction}
+        mode="edit"
+        isPending={updateTransactionMutation.isPending}
+      />
     </Card>
   );
 }
