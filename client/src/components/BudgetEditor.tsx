@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { Plus, AlertCircle, Edit2, Trash2, X, Check } from "lucide-react";
+import { AlertCircle, Edit2, X, Check } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Budget, Transaction, InsertBudget } from "@shared/schema";
@@ -11,34 +11,26 @@ import { getBudgetsByMonth, getTransactionsByDateRange, createBudget, updateBudg
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { startOfMonth, endOfMonth } from "@/utils/date";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 interface BudgetEditorProps {
   currentMonth: string;
 }
 
-const EXPENSE_CATEGORIES = [
-  { value: "groceries", label: "Groceries" },
-  { value: "utilities", label: "Utilities" },
-  { value: "transportation", label: "Transportation" },
-  { value: "entertainment", label: "Entertainment" },
-  { value: "healthcare", label: "Healthcare" },
-  { value: "other-expense", label: "Other" },
+const FIXED_CATEGORIES = [
+  "Rent",
+  "Groceries",
+  "Transport",
+  "Utilities",
+  "Entertainment",
+  "Misc",
+  "Subscriptions",
 ];
 
 export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
   const { toast } = useToast();
   const [isEditingTotal, setIsEditingTotal] = useState(false);
   const [totalBudgetInput, setTotalBudgetInput] = useState("");
-  const [isAddingCategory, setIsAddingCategory] = useState(false);
-  const [newCategory, setNewCategory] = useState("");
-  const [newLimit, setNewLimit] = useState("");
+  const [editingLimits, setEditingLimits] = useState<Record<string, string>>({});
 
   // Fetch budget for current month
   const { data: budgets = [], isLoading: budgetsLoading } = useQuery<Budget[]>({
@@ -64,11 +56,11 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
   // Calculate spent amount per category
   const getSpentAmount = (category: string) => {
     return transactions
-      .filter(t => t.type === "expense" && t.category === category)
+      .filter(t => t.type === "expense" && t.category.toLowerCase() === category.toLowerCase())
       .reduce((sum, t) => sum + parseFloat(t.amount), 0);
   };
 
-  // Calculate total spent and sum of category limits
+  // Calculate total spent
   const totalSpent = transactions
     .filter(t => t.type === "expense")
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
@@ -106,9 +98,7 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
         description: "Your budget has been updated successfully",
       });
       setIsEditingTotal(false);
-      setIsAddingCategory(false);
-      setNewCategory("");
-      setNewLimit("");
+      setEditingLimits({});
     },
     onError: (error: Error) => {
       toast({
@@ -136,66 +126,43 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
         updates: { totalBudget: amount, month: currentMonth },
       });
     } else {
+      // Initialize all 7 categories with 0
+      const initialLimits: Record<string, number> = {};
+      FIXED_CATEGORIES.forEach(cat => {
+        initialLimits[cat] = 0;
+      });
+      
       createBudgetMutation.mutate({
         month: currentMonth,
         totalBudget: amount,
-        categoryLimits: {},
+        categoryLimits: initialLimits,
       });
     }
   };
 
-  const handleAddCategory = () => {
-    if (!budget) {
-      toast({
-        title: "Set total budget first",
-        description: "Please set your total monthly budget before adding category limits",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (!newCategory) {
-      toast({
-        title: "Select category",
-        description: "Please select a category",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const amount = parseFloat(newLimit);
-    if (isNaN(amount) || amount <= 0) {
+  const handleUpdateCategoryLimit = (category: string) => {
+    if (!budget) return;
+    
+    const newLimit = parseFloat(editingLimits[category] || "0");
+    if (isNaN(newLimit) || newLimit < 0) {
       toast({
         title: "Invalid amount",
-        description: "Limit must be greater than 0",
+        description: "Limit must be 0 or greater",
         variant: "destructive",
       });
       return;
     }
 
-    const newCategoryLimits = { ...categoryLimits, [newCategory]: amount };
+    const newCategoryLimits = { ...categoryLimits, [category]: newLimit };
     const newSum = Object.values(newCategoryLimits).reduce((sum, limit) => sum + limit, 0);
 
     if (newSum > totalBudget) {
       toast({
-        title: "Exceeds total budget",
-        description: `Sum of category limits (₹${newSum.toFixed(2)}) cannot exceed total budget (₹${totalBudget.toFixed(2)})`,
-        variant: "destructive",
+        title: "Warning: Exceeds total budget",
+        description: `Sum of category limits (₹${newSum.toFixed(2)}) exceeds total budget (₹${totalBudget.toFixed(2)})`,
+        variant: "default",
       });
-      return;
     }
-
-    updateBudgetMutation.mutate({
-      id: budget.id,
-      updates: { categoryLimits: newCategoryLimits },
-    });
-  };
-
-  const handleRemoveCategory = (category: string) => {
-    if (!budget) return;
-    
-    const newCategoryLimits = { ...categoryLimits };
-    delete newCategoryLimits[category];
 
     updateBudgetMutation.mutate({
       id: budget.id,
@@ -290,115 +257,71 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
       </div>
 
       {/* Category Limits Section - Only show if budget exists and has positive total */}
-      {budget && totalBudget > 0 && (
+      {budget && totalBudget > 0 ? (
         <>
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-base font-medium">Category Limits</h3>
-            {!isAddingCategory && (
-              <Button
-                size="sm"
-                onClick={() => setIsAddingCategory(true)}
-                data-testid="button-add-category"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add Category
-              </Button>
-            )}
-          </div>
+          <h3 className="text-base font-medium mb-4">Category Limits</h3>
+          <div className="space-y-3">
+            {FIXED_CATEGORIES.map((category) => {
+              const limit = categoryLimits[category] || 0;
+              const spent = getSpentAmount(category);
+              const percentage = limit > 0 ? (spent / limit) * 100 : 0;
+              const isOverBudget = spent > limit && limit > 0;
+              const isEditing = category in editingLimits;
 
-          {/* Add Category Form */}
-          {isAddingCategory && (
-            <div className="mb-4 rounded-lg border p-4 space-y-3">
-              <div className="space-y-2">
-                <Label htmlFor="new-category">Category</Label>
-                <Select value={newCategory} onValueChange={setNewCategory}>
-                  <SelectTrigger id="new-category" data-testid="select-new-category">
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EXPENSE_CATEGORIES.filter(cat => !categoryLimits[cat.value]).map(cat => (
-                      <SelectItem key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="new-limit">Limit</Label>
-                <Input
-                  id="new-limit"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  placeholder="0.00"
-                  value={newLimit}
-                  onChange={(e) => setNewLimit(e.target.value)}
-                  data-testid="input-new-limit"
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={handleAddCategory}
-                  data-testid="button-save-category"
-                  disabled={updateBudgetMutation.isPending || createBudgetMutation.isPending}
+              return (
+                <div
+                  key={category}
+                  className="rounded-lg border p-4 space-y-2"
+                  data-testid={`card-category-${category.toLowerCase()}`}
                 >
-                  <Check className="mr-2 h-4 w-4" />
-                  Save
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setIsAddingCategory(false);
-                    setNewCategory("");
-                    setNewLimit("");
-                  }}
-                  data-testid="button-cancel-category"
-                >
-                  <X className="mr-2 h-4 w-4" />
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Category List */}
-          {Object.keys(categoryLimits).length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              <p>No category limits set. Add your first category above.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {Object.entries(categoryLimits).map(([category, limit]) => {
-                const spent = getSpentAmount(category);
-                const percentage = (spent / limit) * 100;
-                const isOverBudget = spent > limit;
-                const categoryLabel = EXPENSE_CATEGORIES.find(c => c.value === category)?.label || category;
-
-                return (
-                  <div
-                    key={category}
-                    className="rounded-lg border p-4 space-y-2"
-                    data-testid={`card-category-${category}`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-medium" data-testid={`text-category-name-${category}`}>
-                            {categoryLabel}
-                          </h4>
-                          {isOverBudget && (
-                            <AlertCircle
-                              className="h-4 w-4 text-destructive"
-                              aria-label="Over budget"
-                            />
-                          )}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h4 className="font-medium" data-testid={`text-category-name-${category.toLowerCase()}`}>
+                          {category}
+                        </h4>
+                        {isOverBudget && (
+                          <AlertCircle
+                            className="h-4 w-4 text-destructive"
+                            aria-label="Over budget"
+                          />
+                        )}
+                      </div>
+                      {isEditing ? (
+                        <div className="flex gap-2 mt-2">
+                          <Input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            placeholder="0.00"
+                            value={editingLimits[category]}
+                            onChange={(e) => setEditingLimits(prev => ({ ...prev, [category]: e.target.value }))}
+                            data-testid={`input-limit-${category.toLowerCase()}`}
+                            className="w-32"
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => handleUpdateCategoryLimit(category)}
+                            data-testid={`button-save-limit-${category.toLowerCase()}`}
+                            disabled={updateBudgetMutation.isPending}
+                          >
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setEditingLimits(prev => {
+                              const newLimits = { ...prev };
+                              delete newLimits[category];
+                              return newLimits;
+                            })}
+                            data-testid={`button-cancel-limit-${category.toLowerCase()}`}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
                         </div>
-                        <p className="text-sm text-muted-foreground" data-testid={`text-category-amounts-${category}`}>
+                      ) : (
+                        <p className="text-sm text-muted-foreground" data-testid={`text-category-amounts-${category.toLowerCase()}`}>
                           <span className="font-mono font-semibold">
                             ₹{spent.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>{" "}
@@ -407,42 +330,43 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
                             ₹{limit.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </span>
                         </p>
-                      </div>
+                      )}
+                    </div>
+                    {!isEditing && (
                       <div className="flex items-start gap-2">
                         <p
                           className={`text-sm font-semibold ${
                             isOverBudget ? "text-destructive" : "text-muted-foreground"
                           }`}
-                          data-testid={`text-percentage-${category}`}
+                          data-testid={`text-percentage-${category.toLowerCase()}`}
                         >
                           {percentage.toFixed(0)}%
                         </p>
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => handleRemoveCategory(category)}
-                          data-testid={`button-remove-${category}`}
-                          aria-label={`Remove ${categoryLabel} category`}
+                          onClick={() => setEditingLimits(prev => ({ ...prev, [category]: limit.toString() }))}
+                          data-testid={`button-edit-${category.toLowerCase()}`}
+                          aria-label={`Edit ${category} limit`}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Edit2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </div>
+                    )}
+                  </div>
+                  {!isEditing && limit > 0 && (
                     <Progress
                       value={Math.min(percentage, 100)}
                       className="h-2"
-                      aria-label={`Budget progress for ${categoryLabel}`}
+                      aria-label={`Budget progress for ${category}`}
                     />
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </>
-      )}
-
-      {/* Show message if no budget set */}
-      {(!budget || totalBudget === 0) && (
+      ) : (
         <div className="py-8 text-center text-muted-foreground">
           <p>Set your total monthly budget above to start tracking category limits.</p>
         </div>
