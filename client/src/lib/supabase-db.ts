@@ -96,6 +96,9 @@ export async function createTransaction(transaction: InsertTransaction) {
 }
 
 export async function updateTransaction(id: string, updates: Partial<InsertTransaction>) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   // Transform camelCase to snake_case for Supabase
   const dbUpdates: any = {};
   
@@ -109,6 +112,7 @@ export async function updateTransaction(id: string, updates: Partial<InsertTrans
     .from("transactions")
     .update(dbUpdates)
     .eq("id", id)
+    .eq("user_id", user.id) // Security: Ensure user owns this transaction
     .select()
     .single();
 
@@ -123,10 +127,14 @@ export async function updateTransaction(id: string, updates: Partial<InsertTrans
 }
 
 export async function deleteTransaction(id: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   const { error } = await supabase
     .from("transactions")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id); // Security: Ensure user owns this transaction
 
   if (error) throw error;
   return true;
@@ -189,6 +197,9 @@ export async function createBudget(budget: InsertBudget) {
 }
 
 export async function updateBudget(id: string, updates: Partial<InsertBudget>) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   // Transform camelCase to snake_case for Supabase
   const dbUpdates: any = {};
   
@@ -208,6 +219,7 @@ export async function updateBudget(id: string, updates: Partial<InsertBudget>) {
     .from("budgets")
     .update(dbUpdates)
     .eq("id", id)
+    .eq("user_id", user.id) // Security: Ensure user owns this budget
     .select()
     .single();
 
@@ -224,10 +236,14 @@ export async function updateBudget(id: string, updates: Partial<InsertBudget>) {
 }
 
 export async function deleteBudget(id: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   const { error } = await supabase
     .from("budgets")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id); // Security: Ensure user owns this budget
 
   if (error) throw error;
   return true;
@@ -288,6 +304,9 @@ export async function createSubscription(subscription: InsertSubscription) {
 }
 
 export async function updateSubscription(id: string, updates: Partial<InsertSubscription>) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   // Transform camelCase to snake_case for Supabase
   const dbUpdates: any = {};
   
@@ -302,6 +321,7 @@ export async function updateSubscription(id: string, updates: Partial<InsertSubs
     .from("subscriptions")
     .update(dbUpdates)
     .eq("id", id)
+    .eq("user_id", user.id) // Security: Ensure user owns this subscription
     .select()
     .single();
 
@@ -317,10 +337,14 @@ export async function updateSubscription(id: string, updates: Partial<InsertSubs
 }
 
 export async function deleteSubscription(id: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   const { error } = await supabase
     .from("subscriptions")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", user.id); // Security: Ensure user owns this subscription
 
   if (error) throw error;
   return true;
