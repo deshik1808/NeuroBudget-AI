@@ -8,13 +8,10 @@ import AiInsights from "@/components/AiInsights";
 import { TrendingUp, TrendingDown, Wallet, PiggyBank } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/api";
+import { monthKey } from "@/utils/date";
 
 export default function Dashboard() {
-  const [currentMonth, setCurrentMonth] = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  });
+  const [currentMonth, setCurrentMonth] = useState(() => monthKey(new Date()));
 
   // Fetch dashboard metrics
   const { data: metrics, isLoading } = useQuery<{
@@ -33,8 +30,7 @@ export default function Dashboard() {
   });
 
   const handleMonthChange = (newMonth: Date) => {
-    const monthStr = `${newMonth.getFullYear()}-${String(newMonth.getMonth() + 1).padStart(2, "0")}`;
-    setCurrentMonth(monthStr);
+    setCurrentMonth(monthKey(newMonth));
   };
 
   return (

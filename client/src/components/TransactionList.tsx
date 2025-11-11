@@ -1,11 +1,13 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Edit, Trash2 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { Transaction } from "@shared/schema";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { getTransactionsByDateRange, deleteTransaction as deleteTransactionDb } from "@/lib/supabase-db";
+import { startOfMonth, endOfMonth } from "@/utils/date";
 
 interface TransactionListProps {
   currentMonth: string;
@@ -13,12 +15,10 @@ interface TransactionListProps {
 
 export default function TransactionList({ currentMonth }: TransactionListProps) {
   const { toast } = useToast();
-  const [year, month] = currentMonth.split("-").map(Number);
-  const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
-  const lastDay = new Date(year, month, 0).getDate();
-  const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+  const startDate = startOfMonth(currentMonth);
+  const endDate = endOfMonth(currentMonth);
 
-  const { data: transactions = [], isLoading } = useQuery<Transaction[]>({
+  const { data: transactions = [], isLoading, isError, error } = useQuery<Transaction[]>({
     queryKey: ["transactions", startDate, endDate],
     queryFn: () => getTransactionsByDateRange(startDate, endDate),
   });
@@ -62,6 +62,20 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
     );
   }
 
+  if (isError) {
+    return (
+      <Card className="p-6">
+        <h2 className="mb-4 text-lg font-semibold">Recent Transactions</h2>
+        <div className="py-8 text-center">
+          <p className="text-destructive mb-2">Failed to load transactions</p>
+          <p className="text-sm text-muted-foreground">
+            {error instanceof Error ? error.message : "Please try again later"}
+          </p>
+        </div>
+      </Card>
+    );
+  }
+
   return (
     <Card className="p-6">
       <h2 className="mb-4 text-lg font-semibold">Recent Transactions</h2>
@@ -76,8 +90,9 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
             <table className="w-full" role="table" aria-label="Transaction list">
               <thead>
                 <tr className="border-b text-left text-sm font-medium text-muted-foreground">
+                  <th className="pb-3 pr-4">Type</th>
                   <th className="pb-3 pr-4">Date</th>
-                  <th className="pb-3 pr-4">Description</th>
+                  <th className="pb-3 pr-4">Note</th>
                   <th className="pb-3 pr-4">Category</th>
                   <th className="pb-3 pr-4 text-right">Amount</th>
                   <th className="pb-3 text-right">Actions</th>
@@ -92,10 +107,18 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
                     }`}
                     data-testid={`row-transaction-${transaction.id}`}
                   >
+                    <td className="py-3 pr-4" data-testid={`badge-type-${transaction.id}`}>
+                      <Badge 
+                        variant={transaction.type === "income" ? "default" : "secondary"}
+                        className="text-xs"
+                      >
+                        {transaction.type}
+                      </Badge>
+                    </td>
                     <td className="py-3 pr-4 text-sm" data-testid={`text-date-${transaction.id}`}>
-                      {new Date(transaction.date).toLocaleDateString("en-US", {
+                      {new Date(transaction.date).toLocaleDateString("en-IN", {
+                        day: "2-digit",
                         month: "short",
-                        day: "numeric",
                       })}
                     </td>
                     <td className="py-3 pr-4 text-sm font-medium" data-testid={`text-note-${transaction.id}`}>
@@ -155,15 +178,26 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Badge 
+                        variant={transaction.type === "income" ? "default" : "secondary"}
+                        className="text-xs"
+                        data-testid={`badge-type-${transaction.id}`}
+                      >
+                        {transaction.type}
+                      </Badge>
+                      <span className="text-sm text-muted-foreground">
+                        {new Date(transaction.date).toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
+                      </span>
+                    </div>
                     <p className="font-medium" data-testid={`text-note-${transaction.id}`}>
-                      {transaction.note || transaction.category}
+                      {transaction.note || "-"}
                     </p>
                     <p className="text-sm text-muted-foreground" data-testid={`text-category-${transaction.id}`}>
-                      {transaction.category} •{" "}
-                      {new Date(transaction.date).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {transaction.category}
                     </p>
                   </div>
                   <div className="flex items-start gap-1">

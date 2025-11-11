@@ -48,8 +48,19 @@ export default function AddTransactionForm() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    const numAmount = parseFloat(amount);
+    if (isNaN(numAmount) || numAmount <= 0) {
+      toast({
+        title: "Invalid amount",
+        description: "Amount must be greater than 0",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     createTransaction.mutate({
-      amount: parseFloat(amount),
+      amount: numAmount,
       type,
       category,
       note,
@@ -89,6 +100,7 @@ export default function AddTransactionForm() {
               id="amount"
               type="number"
               step="0.01"
+              min="0.01"
               placeholder="0.00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
