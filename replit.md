@@ -2,7 +2,7 @@
 
 ## Overview
 
-SmartBudget.AI is a personal finance management application designed to help users track income, expenses, budgets, and subscriptions. It provides AI-powered insights to facilitate better financial decisions and spending habit management. The project is currently undergoing a migration to Supabase for robust multi-user authentication and row-level security. The application features a responsive, data-intensive interface optimized for financial data visualization.
+SmartBudget.AI is a personal finance management application designed to help users track income, expenses, budgets, and subscriptions. It provides AI-powered insights to facilitate better financial decisions and spending habit management. The project features multi-user authentication via Supabase with row-level security. Recently underwent a comprehensive premium redesign featuring glass-morphism effects, editorial typography (Inter Tight, Satoshi), and emotional design principles while maintaining all existing functionality.
 
 ## User Preferences
 
@@ -23,16 +23,18 @@ The backend uses Express.js with TypeScript and Node.js (ESM). It features a RES
 - **Analytics**: The dashboard aggregates monthly income, expenses, balance, and remaining budget, with real-time calculations and client-side insight generation. The `getInsightsSummary` service provides comprehensive metrics including burn rate, days left, top/overspent categories, and upcoming subscriptions.
 
 ### UI/UX Decisions
-- **Color Scheme**: Custom color system using HSL with CSS variables for theme support.
-- **Typography**: Inter for primary text, JetBrains Mono for numerical displays and amounts.
-- **Component Library**: `shadcn/ui` (New York style) with Radix UI primitives.
-- **Styling**: Tailwind CSS for utility-first styling.
-- **Responsiveness**: Responsive grid layouts (1-column mobile, 2-column tablet, 4-column desktop for dashboard cards).
-- **Design Principles**: Fluent Design principles optimized for data-intensive financial applications.
-- **Data Visualization**: Optimized for financial data, including progress bars for budgets and badges for transaction types.
-- **Forms**: `react-hook-form` with Zod validation for robust and type-safe user input.
-- **Date Handling**: Native HTML5 `<input type="date">` for user-friendly date selection and `YYYY-MM-DD` string format for consistency.
-- **Amount Input**: String-based input pattern for robust currency handling, with regex and `Number.isFinite` validation.
+- **Color Scheme**: Premium color palette with off-white background (#F8F9FB light, #0A1628 dark), vibrant mint green primary (#16C47F), theme-aware CSS variables for FOUC prevention
+- **Typography**: Inter Tight for headings, Satoshi for body text, JetBrains Mono for numerical displays and amounts
+- **Component Library**: `shadcn/ui` (New York style) with Radix UI primitives
+- **Styling**: Tailwind CSS with extended theme (glass shadows, custom animations)
+- **Glass-morphism**: Backdrop blur effects with semi-transparent backgrounds for depth
+- **Animations**: Framer-motion spring physics, animated counters, fade-up effects, skeleton loaders
+- **Responsiveness**: Responsive grid layouts (1-column mobile, 2-column tablet, 4-column desktop)
+- **Design Principles**: Editorial minimalism with emotional design and premium interactions
+- **Data Visualization**: Glass-morphic cards with gradient backgrounds, progress bars, status badges
+- **Forms**: `react-hook-form` with Zod validation for robust and type-safe user input
+- **Date Handling**: Native HTML5 `<input type="date">` for user-friendly date selection
+- **Amount Input**: String-based input with precise decimal handling (no truncation)
 
 ### Feature Specifications
 - **Multi-user Authentication**: Login, Signup, AuthContext, Protected Routes, Logout implemented.
