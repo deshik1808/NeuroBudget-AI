@@ -23,10 +23,20 @@ export async function signUp(email: string, password: string) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
+    options: {
+      emailRedirectTo: `${window.location.origin}/`,
+    }
   });
   
   if (error) throw error;
-  return data;
+  
+  // Check if email confirmation is required
+  if (data.user && !data.session) {
+    // User created but needs to confirm email
+    return { ...data, needsConfirmation: true };
+  }
+  
+  return { ...data, needsConfirmation: false };
 }
 
 export async function signIn(email: string, password: string) {

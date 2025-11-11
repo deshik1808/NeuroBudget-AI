@@ -27,10 +27,20 @@ export default function Login() {
       });
       setLocation("/");
     } catch (error: any) {
+      let errorMessage = error.message || "Invalid email or password";
+      
+      // Provide more helpful error messages
+      if (error.message?.includes("Email not confirmed")) {
+        errorMessage = "Please verify your email address first. Check your inbox for the confirmation link.";
+      } else if (error.message?.includes("Invalid login credentials")) {
+        errorMessage = "Incorrect email or password. Please try again or sign up for a new account.";
+      }
+      
       toast({
         title: "Login failed",
-        description: error.message || "Invalid email or password",
+        description: errorMessage,
         variant: "destructive",
+        duration: 6000,
       });
     } finally {
       setLoading(false);

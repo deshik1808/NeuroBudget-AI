@@ -40,17 +40,36 @@ export default function Signup() {
     setLoading(true);
 
     try {
-      await signUp(email, password);
-      toast({
-        title: "Account created!",
-        description: "Check your email to verify your account.",
-      });
+      const result = await signUp(email, password);
+      
+      if ((result as any).needsConfirmation) {
+        toast({
+          title: "Account created!",
+          description: "Please check your email to verify your account before logging in.",
+          duration: 6000,
+        });
+      } else {
+        toast({
+          title: "Account created!",
+          description: "You can now log in with your credentials.",
+        });
+      }
       setLocation("/login");
     } catch (error: any) {
+      let errorMessage = error.message || "Could not create account";
+      
+      // Provide more helpful error messages
+      if (error.message?.includes("already registered")) {
+        errorMessage = "This email is already registered. Please try logging in instead.";
+      } else if (error.message?.includes("invalid") || error.message?.includes("email")) {
+        errorMessage = "Please use a valid email address (e.g., yourname@gmail.com)";
+      }
+      
       toast({
         title: "Signup failed",
-        description: error.message || "Could not create account",
+        description: errorMessage,
         variant: "destructive",
+        duration: 6000,
       });
     } finally {
       setLoading(false);
