@@ -23,6 +23,48 @@ export async function getTransactionsByDateRange(startDate: string, endDate: str
   })) as Transaction[];
 }
 
+/**
+ * Export transactions for a date range with pagination support.
+ * Fetches all transactions in batches to handle large datasets efficiently.
+ * Returns only the fields needed for CSV export.
+ */
+export async function exportTransactionsByDateRange(
+  startDate: string, 
+  endDate: string
+): Promise<Pick<Transaction, 'date' | 'type' | 'category' | 'amount' | 'note'>[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const BATCH_SIZE = 1000;
+  const allTransactions: Pick<Transaction, 'date' | 'type' | 'category' | 'amount' | 'note'>[] = [];
+  let offset = 0;
+  let hasMore = true;
+
+  while (hasMore) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("date, type, category, amount, note")
+      .eq("user_id", user.id)
+      .gte("date", startDate)
+      .lte("date", endDate)
+      .order("date", { ascending: true })
+      .range(offset, offset + BATCH_SIZE - 1);
+
+    if (error) throw error;
+
+    if (data && data.length > 0) {
+      // Push batch directly (more efficient than spreading for large datasets)
+      allTransactions.push(...data);
+      offset += BATCH_SIZE;
+      hasMore = data.length === BATCH_SIZE;
+    } else {
+      hasMore = false;
+    }
+  }
+
+  return allTransactions;
+}
+
 export async function createTransaction(transaction: InsertTransaction) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");

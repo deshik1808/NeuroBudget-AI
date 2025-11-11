@@ -2,7 +2,11 @@ import { Download, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { signOut } from "@/lib/supabase";
+import { exportTransactionsByDateRange } from "@/lib/supabase-db";
 import { useLocation } from "wouter";
+import { startOfMonth, endOfMonth } from "@/utils/date";
+import { createCSVBlob, downloadBlob, type CSVRow } from "@/utils/csv";
+import { useState } from "react";
 
 interface HeaderProps {
   onMonthChange: (newMonth: Date) => void;
@@ -12,6 +16,7 @@ interface HeaderProps {
 export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const [isExporting, setIsExporting] = useState(false);
   const [year, month] = currentMonth.split("-").map(Number);
   const currentDate = new Date(year, month - 1, 1);
 
@@ -28,37 +33,53 @@ export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
   };
 
   const handleExport = async () => {
+    setIsExporting(true);
+    
     try {
-      const startDate = `${year}-${String(month).padStart(2, "0")}-01`;
-      const lastDay = new Date(year, month, 0).getDate();
-      const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
+      // Calculate date range for the selected month
+      const startDate = startOfMonth(currentMonth);
+      const endDate = endOfMonth(currentMonth);
 
-      const response = await fetch(
-        `/api/export/transactions?startDate=${startDate}&endDate=${endDate}`
-      );
-      
-      if (!response.ok) throw new Error("Export failed");
+      // Fetch transactions using the typed data access layer
+      // This handles auth, RLS, pagination (1000 rows per batch), and proper typing
+      const transactions = await exportTransactionsByDateRange(startDate, endDate);
 
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `transactions-${currentMonth}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
+      // Check if there are any transactions to export
+      if (transactions.length === 0) {
+        toast({
+          title: "No transactions found",
+          description: `No transactions to export for ${currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}`,
+        });
+        setIsExporting(false);
+        return;
+      }
+
+      // Convert to CSV format (data is already properly typed)
+      const csvRows: CSVRow[] = transactions.map(t => ({
+        date: t.date,
+        type: t.type,
+        category: t.category,
+        amount: t.amount,
+        note: t.note || '',
+      }));
+
+      // Create CSV blob and download
+      const blob = createCSVBlob(csvRows);
+      downloadBlob(blob, `transactions-${currentMonth}.csv`);
 
       toast({
         title: "Export successful",
-        description: "Your transactions have been exported to CSV",
+        description: `Exported ${transactions.length} transaction${transactions.length === 1 ? '' : 's'} to CSV`,
       });
     } catch (error) {
+      console.error("Export error:", error);
       toast({
         title: "Export failed",
-        description: "Failed to export transactions",
+        description: error instanceof Error ? error.message : "Failed to export transactions",
         variant: "destructive",
       });
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -127,11 +148,12 @@ export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
           <Button
             onClick={handleExport}
             variant="outline"
+            disabled={isExporting}
             data-testid="button-export-csv"
             aria-label="Export transactions to CSV"
           >
             <Download className="mr-2 h-4 w-4" />
-            Export CSV
+            {isExporting ? "Exporting..." : "Export CSV"}
           </Button>
           <Button
             onClick={handleLogout}

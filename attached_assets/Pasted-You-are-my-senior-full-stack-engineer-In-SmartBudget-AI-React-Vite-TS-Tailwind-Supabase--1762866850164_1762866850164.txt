@@ -1,0 +1,92 @@
+You are my senior full-stack engineer. In SmartBudget.AI (React + Vite + TS + Tailwind + Supabase), the Export CSV button on the Dashboard fails with a toast “Failed to export transactions”. Please diagnose and implement a robust CSV export for the currently selected month.
+
+Context
+
+Stack: React (Vite + TS), Tailwind, Supabase JS client, toasts.
+
+DB table: public.transactions with columns:
+id, user_id, type ('income'|'expense'), amount (numeric), category (text), note (text), date (date), created_at.
+
+RLS: user must match auth.uid() = user_id.
+
+There’s a month selector on the dashboard (e.g., “November 2025”). Use it to filter export.
+
+What to build
+
+Client action
+
+Wire the “Export CSV” button to a function exportMonthToCsv() in e.g. src/pages/Dashboard.tsx (or wherever the button lives).
+
+Query Supabase
+
+Fetch transactions for the active user and active month only.
+
+Filter: date >= firstDayOfMonth and date <= lastDayOfMonth.
+
+Select fields: date, type, category, amount, note.
+
+Handle pagination (loop .range in batches of 1000) so large exports work.
+
+Serialize CSV (client-side)
+
+Use a small utility (no heavy deps). Implement a toCsv(rows: object[]) that:
+
+Builds a header: Date,Type,Category,Amount (INR),Note.
+
+Escapes double quotes and commas, wraps fields in quotes as needed.
+
+Formats date as YYYY-MM-DD (string from DB).
+
+Formats amount as raw number (no currency symbol) in the CSV, but header can say Amount (INR).
+
+Download file
+
+Create a Blob with text/csv;charset=utf-8 and trigger a download named transactions-YYYY-MM.csv.
+
+Error handling & UX
+
+If Supabase returns an error or 0 rows, show an explanatory toast.
+
+While exporting, disable the button and show a spinner text “Exporting…”.
+
+Auth/RLS safety
+
+Ensure you’re using the user’s session; add a guard that shows “Please log in” if no user.id.
+
+Do not export other users’ data.
+
+(Optional server route) If you find client-side blocked by CORS or very large data, create /api/export.csv using Vite/Express (if already present) or a minimal serverless handler in the project. It should read the user from Supabase auth, query the same month range, stream CSV, and set headers:
+Content-Type: text/csv; charset=utf-8 and
+Content-Disposition: attachment; filename="transactions-YYYY-MM.csv".
+
+File hints (search and modify)
+
+src/pages/Dashboard.tsx (or wherever the export button is)
+
+src/lib/supabase.ts (client)
+
+src/utils/csv.ts (create) and src/utils/date.ts (first/last day helpers)
+
+Any toast utility (use-toast or similar)
+
+Acceptance criteria
+
+Clicking Export CSV downloads a file transactions-YYYY-MM.csv containing only the selected month’s rows for the logged-in user.
+
+CSV has header Date,Type,Category,Amount (INR),Note and at least 1 sample line if data exists.
+
+Works with 5k+ rows (batched fetching).
+
+No console errors; TS passes.
+
+If no session or no data, show helpful toast; don’t crash.
+
+Test plan (run after build)
+
+Select a month with data; click Export CSV → file downloads; open and verify header + rows.
+
+Change month to one with no data → shows “No transactions to export” toast.
+
+Add a few transactions including commas and quotes in note → CSV escapes properly.
+
+Try on mobile width; the button stays usable during “Exporting…”.
