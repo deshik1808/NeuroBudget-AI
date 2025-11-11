@@ -81,11 +81,13 @@ export default function Signup() {
       <Card className="w-full max-w-md glass-card">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
-            <img 
-              src={logoImage} 
-              alt="NeuroBudget AI Logo" 
-              className="h-16 w-16 rounded-full object-cover ring-2 ring-primary/30 shadow-lg"
-            />
+            <div className="h-20 w-20 rounded-full bg-gradient-to-br from-primary/10 to-primary/5 p-2 ring-2 ring-primary/30 shadow-lg">
+              <img 
+                src={logoImage} 
+                alt="NeuroBudget AI Logo" 
+                className="h-full w-full rounded-full object-contain"
+              />
+            </div>
           </div>
           <CardTitle className="text-2xl font-bold bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
             NeuroBudget AI
