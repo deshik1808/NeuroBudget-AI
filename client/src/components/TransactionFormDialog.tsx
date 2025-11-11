@@ -208,12 +208,13 @@ export default function TransactionFormDialog({
                         </>
                       ) : (
                         <>
+                          <SelectItem value="rent">Rent</SelectItem>
                           <SelectItem value="groceries">Groceries</SelectItem>
+                          <SelectItem value="transport">Transport</SelectItem>
                           <SelectItem value="utilities">Utilities</SelectItem>
-                          <SelectItem value="transportation">Transportation</SelectItem>
                           <SelectItem value="entertainment">Entertainment</SelectItem>
-                          <SelectItem value="healthcare">Healthcare</SelectItem>
-                          <SelectItem value="other-expense">Other</SelectItem>
+                          <SelectItem value="misc">Misc</SelectItem>
+                          <SelectItem value="subscriptions">Subscriptions</SelectItem>
                         </>
                       )}
                     </SelectContent>
