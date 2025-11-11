@@ -85,10 +85,29 @@ Preferred communication style: Simple, everyday language.
   - Root `/` path redirects to `/dashboard`
   - Maintains ProtectedRoute authentication wrapper
 
+✅ **CSV Export Feature:**
+  - Client-side CSV export for transactions by month
+  - **Typed Data Access Layer** (`exportTransactionsByDateRange` in supabase-db.ts):
+    - Returns `Pick<Transaction, 'date' | 'type' | 'category' | 'amount' | 'note'>[]`
+    - Handles authentication, RLS filtering, and pagination (1000 rows/batch)
+    - Efficiently fetches large datasets (5k+ rows) without memory issues
+  - **CSV Utility** (`client/src/utils/csv.ts`):
+    - UTF-8 BOM for Excel compatibility with Unicode characters
+    - Proper escaping of special characters (commas, quotes, newlines)
+    - Headers: Date,Type,Category,Amount (INR),Note
+    - Handles Drizzle numeric types (string) correctly
+  - **Export UX** (Header component):
+    - Loading state: Button shows "Exporting..." and is disabled during export
+    - Month-aware: Only exports transactions from selected month
+    - Toast notifications: Success (with count), No data, Errors
+    - Download filename: `transactions-YYYY-MM.csv`
+  - E2E tested and architect approved
+
 **Remaining Work:**
 🔨 Update AiInsights component for new budget schema
 🔨 Test end-to-end authentication and data isolation
 🔨 (Optional) Extract shared category constants to shared/constants.ts to prevent future drift
+🔨 (Optional) Add unit tests for exportTransactionsByDateRange pagination and auth handling
 
 **Schema Changes:**
 - Budgets: Changed from per-category rows to monthly budget + JSON category limits with 7 fixed categories
