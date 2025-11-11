@@ -35,9 +35,15 @@ Preferred communication style: Simple, everyday language.
   - Architect approved
 ✅ **Subscriptions feature completed:**
   - Updated to use new field names (active, frequency, nextDue)
-  - Shows subscription status with active/inactive badges
+  - Full add/edit functionality with modal dialog form (SubscriptionFormDialog)
+  - Form uses react-hook-form with Zod validation
+  - Boolean ↔ "true"/"false" string conversion for active field
+  - Calendar picker for next due date
+  - Shows subscription status with active/inactive badges (correct string comparison)
   - INR currency formatting for amounts
-  - Displays next due date and billing frequency
+  - Create/update/delete mutations with proper cache invalidation
+  - Toast notifications for success/error states
+  - Architect approved
 
 **Remaining Work:**
 🔨 Update AiInsights component for new budget schema
