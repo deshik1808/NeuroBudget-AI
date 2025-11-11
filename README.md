@@ -56,17 +56,18 @@ This application uses Replit Secrets for secure environment variable management.
 
 #### AI Insights (Optional)
 
-To enable AI-powered financial insights, you need a Google Gemini API key:
+To enable AI-powered financial insights, you need an OpenAI API key:
 
-**Secret Name:** `VITE_GEMINI_API_KEY`
+**Secret Name:** `VITE_OPENAI_API_KEY`
 
-**How to Get a Gemini API Key:**
+**How to Get an OpenAI API Key:**
 
-1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
-2. Sign in with your Google account
-3. Click **"Create API key"**
-4. Copy the generated API key
-5. Add it to Replit Secrets as `VITE_GEMINI_API_KEY`
+1. Go to [OpenAI Platform](https://platform.openai.com/api-keys)
+2. Sign in or create an OpenAI account
+3. Click **"Create new secret key"**
+4. Give it a name (e.g., "SmartBudget")
+5. Copy the generated API key (save it securely - you won't see it again!)
+6. Add it to Replit Secrets as `VITE_OPENAI_API_KEY`
 
 **Without API Key:**
 - The app works perfectly fine without an API key
@@ -81,13 +82,14 @@ To enable AI-powered financial insights, you need a Google Gemini API key:
 ### Supported AI Providers
 
 Currently supported:
-- ✅ **Google Gemini** (`gemini-2.0-flash-exp`) - Default and recommended
-  - Free tier: 1,500 requests/day
+- ✅ **OpenAI GPT-4o-mini** - Default and recommended
+  - Cost-effective and fast
   - Best for: Financial analysis, natural language insights
-  - Rate limit: ~1 call/user/minute (with 10-min caching)
+  - Rate limit: ~1 call/user/10 minutes (with built-in caching)
+  - Pricing: Pay-as-you-go (check [OpenAI Pricing](https://openai.com/api/pricing/))
 
 Future providers (planned):
-- OpenAI GPT-4
+- Google Gemini
 - Anthropic Claude
 
 ### Usage & Rate Limits
@@ -102,15 +104,19 @@ Future providers (planned):
 - Moderate user (checks 2-3x daily): ~180-270 API calls/month
 - Heavy user (checks 5x daily): ~450 API calls/month
 
-**Cost Estimate (Gemini Free Tier):**
-- Free: Up to 1,500 requests/day (45,000/month)
-- Perfect for personal use or small user bases
-- Paid tier available if you exceed limits
+**Cost Estimate (OpenAI GPT-4o-mini):**
+- GPT-4o-mini: $0.150 per 1M input tokens, $0.600 per 1M output tokens
+- Typical call: ~500 input tokens + ~300 output tokens = ~$0.00025 per call
+- Monthly costs:
+  - Light user: ~$0.03/month
+  - Moderate user: ~$0.05-$0.07/month
+  - Heavy user: ~$0.11/month
+- Perfect for personal use with minimal cost
 
 **Rate Limiting:**
 - Built-in 10-minute cache prevents excessive calls
 - Even if user refreshes constantly, max 6 calls/hour per user
-- No additional rate limiting needed for personal use
+- OpenAI's default rate limits are sufficient for personal use
 
 ### Database Configuration
 
@@ -190,7 +196,7 @@ The AI is configured to be:
 - Supabase for authentication
 
 **AI:**
-- Google Gemini API
+- OpenAI GPT-4o-mini API
 - Custom prompt engineering
 - Robust fallback system
 
@@ -200,49 +206,52 @@ The AI is configured to be:
 
 1. **Check if secret exists:**
    - Open Secrets tool in Replit
-   - Verify `VITE_GEMINI_API_KEY` is present and not empty
+   - Verify `VITE_OPENAI_API_KEY` is present and not empty
 
 2. **Verify API key is valid:**
-   - Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
+   - Go to [OpenAI Platform](https://platform.openai.com/api-keys)
    - Check if your API key is still active
+   - Verify you have sufficient credits in your account
    - Generate a new one if needed
 
-3. **Restart the application:**
+3. **Check your OpenAI account credits:**
+   - Go to [OpenAI Usage](https://platform.openai.com/usage)
+   - Ensure you have credits available
+   - Add payment method if needed
+
+4. **Restart the application:**
    - After adding/changing secrets, restart the workflow
    - Or click "Run" in Replit to restart
 
-4. **Check browser console:**
+5. **Check browser console:**
    - Look for `[Insights] AI generation failed` errors
    - Check the error details for API response codes
 
 ### Common Errors
 
-**"AI provider API key not configured"**
-- Solution: Add `VITE_GEMINI_API_KEY` to Replit Secrets
+**"AI unavailable: Missing OpenAI API key"**
+- **Solution:** Add `VITE_OPENAI_API_KEY` to Replit Secrets
+  1. Go to [OpenAI Platform](https://platform.openai.com/api-keys)
+  2. Create a new secret key
+  3. Add it to Replit Secrets as `VITE_OPENAI_API_KEY`
+  4. Restart the workflow
 
-**"AI provider error: 400"**
-- Solution: Invalid API key, generate a new one
+**"AI provider error: 401"**
+- **Cause:** Invalid or revoked API key
+- **Solution:** Generate a new API key at [OpenAI Platform](https://platform.openai.com/api-keys)
 
-**"AI provider error: 429 - Quota exceeded for metric"**
-- **Cause:** Your API key has a quota limit of 0, meaning the free tier isn't enabled yet
-- **Solution 1:** Enable the Gemini API:
-  1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
-  2. Click on your API key
-  3. Make sure "Gemini API" is enabled for this key
-  4. Accept any terms of service if prompted
-  5. Wait 2-5 minutes for quota to activate
-- **Solution 2:** Create a new API key:
-  1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
-  2. Click "Create API key"
-  3. **Important:** Select a project that has Gemini API enabled
-  4. Copy the new key and update `VITE_GEMINI_API_KEY` in Replit Secrets
-  5. Restart the workflow
+**"AI provider error: 429"**
+- **Cause:** Rate limit exceeded or insufficient credits
+- **Solution 1:** Wait a few minutes and try again
+- **Solution 2:** Check your credits at [OpenAI Usage](https://platform.openai.com/usage)
+- **Solution 3:** Add payment method if you've exhausted free trial credits
 
-**"AI provider error: 429" (too many requests)**
-- Solution: Rate limit exceeded, wait a few minutes or check your quota at [AI Studio](https://aistudio.google.com/app/usage)
+**"AI provider error: 500" or "503"**
+- **Cause:** OpenAI service temporarily unavailable
+- **Solution:** Wait a few minutes and try again. The app will show fallback insights in the meantime.
 
 **"No insights available"**
-- Solution: Add some transactions first, AI needs data to analyze
+- **Solution:** Add some transactions first, AI needs data to analyze
 
 ## Contributing
 
