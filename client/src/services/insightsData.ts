@@ -29,11 +29,14 @@ interface InsightsParams {
 export async function getInsightsSummary(params: InsightsParams): Promise<SummaryInput> {
   const { yearMonth } = params;
   
-  // Get authenticated user
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
-  const userId = user.id;
+  // Use provided userId or get authenticated user
+  let userId = params.userId;
+  
+  if (!userId) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Not authenticated");
+    userId = user.id;
+  }
 
   // Calculate date ranges
   const currentMonthStart = firstDayOfMonth(yearMonth);
