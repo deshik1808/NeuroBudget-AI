@@ -1,6 +1,8 @@
-import { Download, ChevronLeft, ChevronRight } from "lucide-react";
+import { Download, ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { signOut } from "@/lib/supabase";
+import { useLocation } from "wouter";
 
 interface HeaderProps {
   onMonthChange: (newMonth: Date) => void;
@@ -9,6 +11,7 @@ interface HeaderProps {
 
 export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [year, month] = currentMonth.split("-").map(Number);
   const currentDate = new Date(year, month - 1, 1);
 
@@ -59,6 +62,23 @@ export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      toast({
+        title: "Logged out",
+        description: "You've been successfully logged out",
+      });
+      setLocation("/login");
+    } catch (error) {
+      toast({
+        title: "Logout failed",
+        description: "Failed to log out",
+        variant: "destructive",
+      });
+    }
+  };
+
   const monthYear = currentDate.toLocaleDateString("en-US", {
     month: "long",
     year: "numeric",
@@ -103,15 +123,25 @@ export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
             </Button>
           </div>
         </div>
-        <Button
-          onClick={handleExport}
-          variant="outline"
-          data-testid="button-export-csv"
-          aria-label="Export transactions to CSV"
-        >
-          <Download className="mr-2 h-4 w-4" />
-          Export CSV
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={handleExport}
+            variant="outline"
+            data-testid="button-export-csv"
+            aria-label="Export transactions to CSV"
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export CSV
+          </Button>
+          <Button
+            onClick={handleLogout}
+            variant="ghost"
+            data-testid="button-logout"
+            aria-label="Logout"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </header>
   );
