@@ -35,17 +35,19 @@ import { format } from "date-fns";
 import type { Subscription, InsertSubscription } from "@shared/schema";
 import { insertSubscriptionSchema } from "@shared/schema";
 
-// Extend schema to handle form-specific validation and transformations
-const subscriptionFormSchema = insertSubscriptionSchema.extend({
-  amount: z.number().positive("Amount must be greater than 0"),
+// Form schema uses string for amount to avoid floating-point issues
+const subscriptionFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
+  amount: z.string().min(1, "Amount is required"),
+  frequency: z.enum(["monthly", "quarterly", "yearly"]),
   nextDue: z.string().min(1, "Next due date is required"),
   note: z.string().optional(),
+  active: z.boolean(),
 });
 
 type SubscriptionFormData = {
   name: string;
-  amount: number;
+  amount: string; // Keep as string to avoid precision issues
   frequency: "monthly" | "quarterly" | "yearly";
   nextDue: string;
   note?: string;
@@ -73,7 +75,7 @@ export default function SubscriptionFormDialog({
     resolver: zodResolver(subscriptionFormSchema),
     defaultValues: {
       name: "",
-      amount: 0,
+      amount: "",
       frequency: "monthly",
       nextDue: new Date().toISOString().split("T")[0],
       note: "",
@@ -86,7 +88,7 @@ export default function SubscriptionFormDialog({
     if (open && subscription && mode === "edit") {
       form.reset({
         name: subscription.name,
-        amount: parseFloat(subscription.amount),
+        amount: subscription.amount, // Keep as string
         frequency: subscription.frequency as "monthly" | "quarterly" | "yearly",
         nextDue: subscription.nextDue,
         note: subscription.note || "",
@@ -95,7 +97,7 @@ export default function SubscriptionFormDialog({
     } else if (open && mode === "add") {
       form.reset({
         name: "",
-        amount: 0,
+        amount: "",
         frequency: "monthly",
         nextDue: new Date().toISOString().split("T")[0],
         note: "",
@@ -105,9 +107,23 @@ export default function SubscriptionFormDialog({
   }, [open, subscription, mode, form]);
 
   const handleSubmit = (data: SubscriptionFormData) => {
+    // Parse and validate amount
+    const amt = Number.parseFloat(data.amount || "0");
+    if (!Number.isFinite(amt) || amt <= 0) {
+      form.setError("amount", {
+        type: "manual",
+        message: "Enter a valid amount (> 0)",
+      });
+      return;
+    }
+
     // Convert boolean active to "true"/"false" string for database
     const submissionData: InsertSubscription = {
-      ...data,
+      name: data.name,
+      amount: amt, // Use parsed number
+      frequency: data.frequency,
+      nextDue: data.nextDue,
+      note: data.note,
       active: data.active ? "true" : "false",
     };
     onSubmit(submissionData);
@@ -155,13 +171,24 @@ export default function SubscriptionFormDialog({
                   <FormLabel>Amount (INR)</FormLabel>
                   <FormControl>
                     <Input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      placeholder="0.00"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="0"
                       data-testid="input-subscription-amount"
-                      {...field}
-                      onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
+                      value={field.value}
+                      onChange={(e) => {
+                        let next = e.target.value;
+                        // Keep only digits and optional dot
+                        next = next.replace(/[^\d.]/g, "");
+                        // Ensure at most one decimal point
+                        const parts = next.split(".");
+                        if (parts.length > 2) {
+                          next = parts[0] + "." + parts.slice(1).join("");
+                        }
+                        // Strip leading zeros (but keep "0" or "0.")
+                        next = next.replace(/^0+(?=\d)/, "");
+                        field.onChange(next);
+                      }}
                     />
                   </FormControl>
                   <FormMessage />

@@ -37,6 +37,12 @@ Preferred communication style: Simple, everyday language.
   - Updated to use new field names (active, frequency, nextDue)
   - Full add/edit functionality with modal dialog form (SubscriptionFormDialog)
   - Form uses react-hook-form with Zod validation
+  - **String-based amount input pattern** for robust currency handling:
+    - Input uses type="text" with inputMode="numeric" for cross-browser compatibility
+    - Sanitizes input to allow only digits and single decimal point
+    - Prevents multiple decimals (e.g., "12.34.56" → "12.3456")
+    - Strips leading zeros while preserving "0" and "0."
+    - Validates parsed number on submit (must be finite and > 0)
   - Boolean ↔ "true"/"false" string conversion for active field
   - Calendar picker for next due date
   - Shows subscription status with active/inactive badges (correct string comparison)
