@@ -94,7 +94,7 @@ export default function SubscriptionFormDialog({
         frequency: subscription.frequency as "monthly" | "quarterly" | "yearly",
         nextDue: subscription.nextDue.split("T")[0], // Normalize ISO timestamp to YYYY-MM-DD
         note: subscription.note || "",
-        active: subscription.active === "true",
+        active: subscription.active === true,
       });
     } else if (open && mode === "add") {
       form.reset({
@@ -129,14 +129,14 @@ export default function SubscriptionFormDialog({
       return;
     }
 
-    // Convert boolean active to "true"/"false" string for database
+    // Create submission data with boolean active
     const submissionData: InsertSubscription = {
       name: data.name,
       amount: amt, // Use parsed number
       frequency: data.frequency,
       nextDue: data.nextDue,
       note: data.note,
-      active: data.active ? "true" : "false",
+      active: data.active,
     };
     onSubmit(submissionData);
   };
