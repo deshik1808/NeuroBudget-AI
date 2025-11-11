@@ -400,10 +400,12 @@ export async function getCategories(type?: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
+  // Fetch both user-specific categories AND default categories
+  // Default categories have user_id = '00000000-0000-0000-0000-000000000000'
   let query = supabase
     .from("categories")
     .select("*")
-    .eq("user_id", user.id);
+    .in("user_id", [user.id, '00000000-0000-0000-0000-000000000000']);
 
   if (type) {
     query = query.eq("type", type);
