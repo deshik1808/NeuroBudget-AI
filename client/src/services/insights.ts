@@ -154,10 +154,10 @@ export async function getInsightCards(params: GetInsightCardsParams): Promise<Ge
     const summary = await getInsightsSummary({ userId, yearMonth });
 
     // Step 2: Check if API key is available
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+    const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
 
     if (!apiKey) {
-      console.warn("[Insights] API key not configured, using fallback cards");
+      console.warn("[Insights] OpenAI API key not configured, using fallback cards");
       const fallbackCards = generateFallbackCards(summary);
       
       const result: GetInsightCardsResult = {
@@ -176,17 +176,16 @@ export async function getInsightCards(params: GetInsightCardsParams): Promise<Ge
 
     // Step 3: Build prompt
     const userPrompt = buildInsightsUserPrompt(summary);
-    const fullPrompt = `${systemPrompt}\n\n${userPrompt}`;
 
     // Step 4: Generate insights from AI
     let aiResponse: string;
     try {
-      aiResponse = await generateInsights(fullPrompt);
+      aiResponse = await generateInsights(userPrompt, systemPrompt);
     } catch (error) {
       console.error("[Insights] AI generation failed:", {
         message: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        apiKey: import.meta.env.VITE_GEMINI_API_KEY ? 'SET (length: ' + import.meta.env.VITE_GEMINI_API_KEY.length + ')' : 'NOT SET'
+        apiKey: import.meta.env.VITE_OPENAI_API_KEY ? 'SET (length: ' + import.meta.env.VITE_OPENAI_API_KEY.length + ')' : 'NOT SET'
       });
       // Fallback to local cards on AI error
       const fallbackCards = generateFallbackCards(summary);
