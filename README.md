@@ -19,7 +19,7 @@ A personal finance management application for Indian users with AI-powered finan
 
 - Node.js 18+ installed
 - A Replit account (if using Replit)
-- Google Gemini API key (optional, for AI insights)
+- OpenAI API key (optional, for AI insights)
 
 ### Installation
 
@@ -148,7 +148,7 @@ smartbudget-ai/
 
 1. **Data Collection**: Aggregates your transactions, budgets, and subscriptions
 2. **Smart Prompt**: Builds a context-aware prompt with your financial summary
-3. **AI Generation**: Calls Gemini API to generate 5 personalized insights
+3. **AI Generation**: Calls OpenAI API (GPT-4o-mini) to generate 5 personalized insights
 4. **Fallback System**: If API key is missing or fails, shows local insights
 5. **Caching**: Caches results for 10 minutes to reduce API calls
 
