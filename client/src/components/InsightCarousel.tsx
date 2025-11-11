@@ -33,7 +33,10 @@ export function InsightCarousel({ cards, isLoading, onRetry }: InsightCarouselPr
 
   const totalCards = cards.length;
 
-  // Clamp currentIndex when cards array shrinks
+  // Compute safe index (clamp to valid range)
+  const safeIndex = totalCards > 0 ? Math.min(currentIndex, totalCards - 1) : 0;
+
+  // Clamp currentIndex state when cards array shrinks (async update for next render)
   useEffect(() => {
     if (totalCards > 0 && currentIndex >= totalCards) {
       setCurrentIndex(totalCards - 1);
@@ -132,7 +135,7 @@ export function InsightCarousel({ cards, isLoading, onRetry }: InsightCarouselPr
     );
   }
 
-  const currentCard = cards[currentIndex];
+  const currentCard = cards[safeIndex];
   const Icon = ICON_MAP[currentCard.type];
   const severityClass = SEVERITY_COLORS[currentCard.severity];
 
@@ -155,10 +158,10 @@ export function InsightCarousel({ cards, isLoading, onRetry }: InsightCarouselPr
               <Icon className="h-5 w-5" />
             </div>
             <div className="flex-1 min-w-0">
-              <CardTitle className="text-base leading-tight" data-testid={`insight-title-${currentIndex}`}>
+              <CardTitle className="text-base leading-tight" data-testid="insight-card-title">
                 {currentCard.title}
               </CardTitle>
-              <Badge variant="outline" className="mt-1 text-xs capitalize" data-testid={`insight-type-${currentIndex}`}>
+              <Badge variant="outline" className="mt-1 text-xs capitalize" data-testid="insight-card-type">
                 {currentCard.type}
               </Badge>
             </div>
@@ -166,7 +169,7 @@ export function InsightCarousel({ cards, isLoading, onRetry }: InsightCarouselPr
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground leading-relaxed" data-testid={`insight-text-${currentIndex}`}>
+          <p className="text-sm text-muted-foreground leading-relaxed" data-testid="insight-card-text">
             {currentCard.text}
           </p>
 
@@ -178,7 +181,7 @@ export function InsightCarousel({ cards, isLoading, onRetry }: InsightCarouselPr
               onClick={() => {
                 console.log(`CTA action: ${currentCard.cta!.action}`);
               }}
-              data-testid={`button-cta-${currentIndex}`}
+              data-testid="insight-card-cta"
             >
               {currentCard.cta.label}
             </Button>
@@ -204,7 +207,7 @@ export function InsightCarousel({ cards, isLoading, onRetry }: InsightCarouselPr
                   key={index}
                   onClick={() => goToIndex(index)}
                   className={`h-2 rounded-full transition-all ${
-                    index === currentIndex
+                    index === safeIndex
                       ? "w-6 bg-primary"
                       : "w-2 bg-muted-foreground/30 hover-elevate"
                   }`}
