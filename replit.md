@@ -4,9 +4,34 @@
 
 SmartBudget.AI is a personal finance management application that helps users track income, expenses, budgets, and subscriptions. The application provides AI-powered insights to help users make better financial decisions and stay on top of their spending habits. Built with a modern tech stack, it offers a responsive, data-intensive interface optimized for financial data visualization and management.
 
+**MIGRATION IN PROGRESS:** The application is being migrated from local PostgreSQL to Supabase with multi-user authentication and row-level security (RLS).
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+## Current Migration Status
+
+**Completed:**
+✅ Supabase client library installed and configured
+✅ Authentication system (Login, Signup, AuthContext, Protected Routes, Logout)
+✅ Database schema updated with user_id fields  
+✅ Supabase data access layer created with proper user scoping and RLS support
+✅ Dashboard, AddTransactionForm, and TransactionList migrated to Supabase client
+✅ All data queries properly filtered by authenticated user (prevents data leaks)
+✅ Schema transformation (snake_case → camelCase) implemented
+
+**Remaining Work:**
+🔨 Update BudgetEditor component to work with totalBudget + categoryLimits JSON schema
+🔨 Update Subscriptions component to use frequency, nextDue, active fields
+🔨 Update AiInsights component for new budget schema
+🔨 Run Supabase SQL to create tables with RLS policies
+🔨 Test end-to-end authentication and data isolation
+
+**Schema Changes:**
+- Budgets: Changed from per-category rows to monthly budget + JSON category limits
+- Subscriptions: Field renames (billingCycle→frequency, nextDueDate→nextDue, status→active)
+- Transactions: Added note field (renamed from description)
 
 ## System Architecture
 

@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Plus, Edit, X } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { Subscription } from "@shared/schema";
-import { apiRequest } from "@/lib/api";
+import { getSubscriptions, deleteSubscription as deleteSubscriptionDb } from "@/lib/supabase-db";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -12,14 +12,14 @@ export default function Subscriptions() {
   const { toast } = useToast();
 
   const { data: subscriptions = [], isLoading } = useQuery<Subscription[]>({
-    queryKey: ["/api/subscriptions"],
-    queryFn: () => apiRequest("/api/subscriptions"),
+    queryKey: ["subscriptions"],
+    queryFn: getSubscriptions,
   });
 
   const deleteSubscription = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/subscriptions/${id}`, { method: "DELETE" }),
+    mutationFn: deleteSubscriptionDb,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/subscriptions"] });
+      queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
       toast({
         title: "Subscription cancelled",
         description: "The subscription has been removed",

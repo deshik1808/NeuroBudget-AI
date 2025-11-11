@@ -4,7 +4,7 @@ import { Progress } from "@/components/ui/progress";
 import { Plus, AlertCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { Budget, Transaction } from "@shared/schema";
-import { apiRequest } from "@/lib/api";
+import { getBudgetsByMonth, getTransactionsByDateRange } from "@/lib/supabase-db";
 
 interface BudgetEditorProps {
   currentMonth: string;
@@ -13,8 +13,8 @@ interface BudgetEditorProps {
 export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
   // Fetch budgets for current month
   const { data: budgets = [] } = useQuery<Budget[]>({
-    queryKey: ["/api/budgets", currentMonth],
-    queryFn: () => apiRequest(`/api/budgets?month=${currentMonth}`),
+    queryKey: ["budgets", currentMonth],
+    queryFn: () => getBudgetsByMonth(currentMonth),
   });
 
   // Fetch transactions for current month to calculate spending
@@ -24,8 +24,8 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
   const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
 
   const { data: transactions = [] } = useQuery<Transaction[]>({
-    queryKey: ["/api/transactions", startDate, endDate],
-    queryFn: () => apiRequest(`/api/transactions?startDate=${startDate}&endDate=${endDate}`),
+    queryKey: ["transactions", startDate, endDate],
+    queryFn: () => getTransactionsByDateRange(startDate, endDate),
   });
 
   // Calculate spent amount per category
