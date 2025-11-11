@@ -223,8 +223,23 @@ The AI is configured to be:
 **"AI provider error: 400"**
 - Solution: Invalid API key, generate a new one
 
-**"AI provider error: 429"**
-- Solution: Rate limit exceeded, wait or upgrade plan
+**"AI provider error: 429 - Quota exceeded for metric"**
+- **Cause:** Your API key has a quota limit of 0, meaning the free tier isn't enabled yet
+- **Solution 1:** Enable the Gemini API:
+  1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
+  2. Click on your API key
+  3. Make sure "Gemini API" is enabled for this key
+  4. Accept any terms of service if prompted
+  5. Wait 2-5 minutes for quota to activate
+- **Solution 2:** Create a new API key:
+  1. Go to [Google AI Studio](https://aistudio.google.com/app/apikey)
+  2. Click "Create API key"
+  3. **Important:** Select a project that has Gemini API enabled
+  4. Copy the new key and update `VITE_GEMINI_API_KEY` in Replit Secrets
+  5. Restart the workflow
+
+**"AI provider error: 429" (too many requests)**
+- Solution: Rate limit exceeded, wait a few minutes or check your quota at [AI Studio](https://aistudio.google.com/app/usage)
 
 **"No insights available"**
 - Solution: Add some transactions first, AI needs data to analyze
