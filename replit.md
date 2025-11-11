@@ -20,6 +20,12 @@ Preferred communication style: Simple, everyday language.
 ✅ Dashboard, AddTransactionForm, and TransactionList migrated to Supabase client
 ✅ All data queries properly filtered by authenticated user (prevents data leaks)
 ✅ Schema transformation (snake_case → camelCase) implemented
+✅ **Transactions feature completed:**
+  - Date utilities (monthKey, startOfMonth, endOfMonth) for consistent month handling
+  - AddTransactionForm with amount validation (>0, no NaN/zero/negative values)
+  - TransactionList with type badges (income/expense), INR formatting, soft-fail error UI
+  - Dashboard uses date utilities for month calculations
+  - All components tested with architect approval
 
 **Remaining Work:**
 🔨 Update BudgetEditor component to work with totalBudget + categoryLimits JSON schema
@@ -88,9 +94,13 @@ Preferred communication style: Simple, everyday language.
 ### Data Model
 
 **Transactions Table**
-- Stores income and expense records with amount, type, category, description, and date
-- Supports date range queries for monthly/custom period filtering
+- Stores income and expense records with amount, type, category, note, and date
+- User-scoped queries via Supabase RLS (all transactions filtered by user_id)
+- Supports date range queries for monthly/custom period filtering (using startOfMonth/endOfMonth utilities)
 - Numeric precision: 10 digits with 2 decimal places for currency values
+- Amount validation: Must be > 0, enforced on client with toast error feedback
+- Display features: Type badges (income=primary, expense=secondary), INR currency formatting
+- Soft-fail UI: Shows user-friendly error message if query fails
 
 **Budgets Table**
 - Category-based monthly budget allocations
