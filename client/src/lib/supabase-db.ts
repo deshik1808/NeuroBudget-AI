@@ -166,26 +166,61 @@ export async function createSubscription(subscription: InsertSubscription) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
+  // Transform camelCase to snake_case for Supabase
+  const dbData: any = {
+    name: subscription.name,
+    amount: subscription.amount,
+    frequency: subscription.frequency,
+    next_due: subscription.nextDue,
+    note: subscription.note,
+    active: subscription.active,
+    user_id: user.id,
+  };
+
   const { data, error } = await supabase
     .from("subscriptions")
-    .insert([{ ...subscription, user_id: user.id }])
+    .insert([dbData])
     .select()
     .single();
 
   if (error) throw error;
-  return data as Subscription;
+  
+  // Transform response back to camelCase
+  return {
+    ...data,
+    userId: data.user_id,
+    nextDue: data.next_due,
+    createdAt: data.created_at,
+  } as Subscription;
 }
 
 export async function updateSubscription(id: string, updates: Partial<InsertSubscription>) {
+  // Transform camelCase to snake_case for Supabase
+  const dbUpdates: any = {};
+  
+  if (updates.name !== undefined) dbUpdates.name = updates.name;
+  if (updates.amount !== undefined) dbUpdates.amount = updates.amount;
+  if (updates.frequency !== undefined) dbUpdates.frequency = updates.frequency;
+  if (updates.nextDue !== undefined) dbUpdates.next_due = updates.nextDue;
+  if (updates.note !== undefined) dbUpdates.note = updates.note;
+  if (updates.active !== undefined) dbUpdates.active = updates.active;
+
   const { data, error } = await supabase
     .from("subscriptions")
-    .update(updates)
+    .update(dbUpdates)
     .eq("id", id)
     .select()
     .single();
 
   if (error) throw error;
-  return data as Subscription;
+  
+  // Transform response back to camelCase
+  return {
+    ...data,
+    userId: data.user_id,
+    nextDue: data.next_due,
+    createdAt: data.created_at,
+  } as Subscription;
 }
 
 export async function deleteSubscription(id: string) {
