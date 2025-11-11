@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, varchar, numeric, text, date, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, varchar, numeric, text, date, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -59,7 +59,7 @@ export const subscriptions = pgTable("subscriptions", {
   frequency: text("frequency").notNull(), // "monthly", "quarterly", or "yearly"
   nextDue: date("next_due").notNull(),
   note: text("note"),
-  active: text("active").notNull().default("true"),
+  active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
@@ -70,7 +70,7 @@ export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
 }).extend({
   amount: z.number().positive(),
   frequency: z.enum(["monthly", "quarterly", "yearly"]),
-  active: z.enum(["true", "false"]).default("true"),
+  active: z.boolean().default(true),
 });
 
 export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;

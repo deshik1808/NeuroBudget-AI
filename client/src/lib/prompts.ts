@@ -4,9 +4,24 @@ Provide concise, actionable insights about spending patterns, budget adherence, 
 Be encouraging when users are doing well, and gently nudge them when they're overspending.
 Keep responses brief and focused on the most important financial insights.`;
 
+export interface UpcomingSubscription {
+  name: string;
+  amount: number;
+  nextDue: string;
+  frequency: string;
+}
+
+export interface CategoryInfo {
+  category: string;
+  spent: number;
+  limit: number;
+  percentUsed: number;
+}
+
 export interface SummaryInput {
   totalIncome: number;
   totalExpenses: number;
+  balance: number;
   totalBudget: number;
   remainingBudget: number;
   categorySpending: Record<string, number>;
@@ -14,6 +29,11 @@ export interface SummaryInput {
   subscriptionCount: number;
   totalSubscriptionCost: number;
   month: string;
+  daysLeft: number;
+  burnRate: number;
+  topCategories: CategoryInfo[];
+  overspentCategories: CategoryInfo[];
+  upcomingSubscriptions: UpcomingSubscription[];
 }
 
 export function buildInsightsUserPrompt(summary: SummaryInput): string {

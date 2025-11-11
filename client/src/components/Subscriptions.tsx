@@ -170,10 +170,10 @@ export default function Subscriptions() {
                     {subscription.name}
                   </h3>
                   <Badge
-                    variant={subscription.active === "true" ? "default" : "secondary"}
+                    variant={subscription.active === true ? "default" : "secondary"}
                     data-testid={`badge-status-${subscription.id}`}
                   >
-                    {subscription.active === "true" ? "active" : "inactive"}
+                    {subscription.active === true ? "active" : "inactive"}
                   </Badge>
                 </div>
 
