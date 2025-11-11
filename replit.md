@@ -43,8 +43,13 @@ Preferred communication style: Simple, everyday language.
     - Prevents multiple decimals (e.g., "12.34.56" → "12.3456")
     - Strips leading zeros while preserving "0" and "0."
     - Validates parsed number on submit (must be finite and > 0)
+  - **Native date input pattern** for simple date handling:
+    - Uses native HTML5 `<input type="date">` (better mobile UX)
+    - todayYMD() utility for timezone-aware default dates
+    - Keeps date as YYYY-MM-DD string throughout (no Date object conversions)
+    - Normalizes ISO timestamps from backend (e.g., "2025-11-18T00:00:00.000Z" → "2025-11-18")
+    - Direct compatibility with Supabase date columns
   - Boolean ↔ "true"/"false" string conversion for active field
-  - Calendar picker for next due date
   - Shows subscription status with active/inactive badges (correct string comparison)
   - INR currency formatting for amounts
   - Create/update/delete mutations with proper cache invalidation
