@@ -11,11 +11,10 @@ import {
 } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { Plus } from "lucide-react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { createTransaction as createTransactionDb, getCategories } from "@/lib/supabase-db";
-import type { Category } from "@shared/schema";
+import { createTransaction as createTransactionDb } from "@/lib/supabase-db";
 
 export default function AddTransactionForm() {
   const { toast } = useToast();
@@ -24,12 +23,6 @@ export default function AddTransactionForm() {
   const [category, setCategory] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-
-  // Fetch categories from database
-  const { data: categories = [] } = useQuery<Category[]>({
-    queryKey: ["categories", type],
-    queryFn: () => getCategories(type),
-  });
 
   const createTransaction = useMutation({
     mutationFn: createTransactionDb,
@@ -83,10 +76,7 @@ export default function AddTransactionForm() {
           <Button
             type="button"
             variant={type === "income" ? "default" : "outline"}
-            onClick={() => {
-              setType("income");
-              setCategory(""); // Reset category when switching type
-            }}
+            onClick={() => setType("income")}
             className="flex-1"
             data-testid="button-type-income"
           >
@@ -95,10 +85,7 @@ export default function AddTransactionForm() {
           <Button
             type="button"
             variant={type === "expense" ? "default" : "outline"}
-            onClick={() => {
-              setType("expense");
-              setCategory(""); // Reset category when switching type
-            }}
+            onClick={() => setType("expense")}
             className="flex-1"
             data-testid="button-type-expense"
           >
@@ -129,11 +116,24 @@ export default function AddTransactionForm() {
                 <SelectValue placeholder="Select category" />
               </SelectTrigger>
               <SelectContent>
-                {categories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.name.toLowerCase()} data-testid={`category-${cat.name.toLowerCase()}`}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
+                {type === "income" ? (
+                  <>
+                    <SelectItem value="salary">Salary</SelectItem>
+                    <SelectItem value="freelance">Freelance</SelectItem>
+                    <SelectItem value="investments">Investments</SelectItem>
+                    <SelectItem value="other-income">Other</SelectItem>
+                  </>
+                ) : (
+                  <>
+                    <SelectItem value="rent">Rent</SelectItem>
+                    <SelectItem value="groceries">Groceries</SelectItem>
+                    <SelectItem value="transport">Transport</SelectItem>
+                    <SelectItem value="utilities">Utilities</SelectItem>
+                    <SelectItem value="entertainment">Entertainment</SelectItem>
+                    <SelectItem value="misc">Misc</SelectItem>
+                    <SelectItem value="subscriptions">Subscriptions</SelectItem>
+                  </>
+                )}
               </SelectContent>
             </Select>
           </div>

@@ -96,9 +96,6 @@ export async function createTransaction(transaction: InsertTransaction) {
 }
 
 export async function updateTransaction(id: string, updates: Partial<InsertTransaction>) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
   // Transform camelCase to snake_case for Supabase
   const dbUpdates: any = {};
   
@@ -112,7 +109,6 @@ export async function updateTransaction(id: string, updates: Partial<InsertTrans
     .from("transactions")
     .update(dbUpdates)
     .eq("id", id)
-    .eq("user_id", user.id) // Security: Ensure user owns this transaction
     .select()
     .single();
 
@@ -127,14 +123,10 @@ export async function updateTransaction(id: string, updates: Partial<InsertTrans
 }
 
 export async function deleteTransaction(id: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
   const { error } = await supabase
     .from("transactions")
     .delete()
-    .eq("id", id)
-    .eq("user_id", user.id); // Security: Ensure user owns this transaction
+    .eq("id", id);
 
   if (error) throw error;
   return true;
@@ -197,9 +189,6 @@ export async function createBudget(budget: InsertBudget) {
 }
 
 export async function updateBudget(id: string, updates: Partial<InsertBudget>) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
   // Transform camelCase to snake_case for Supabase
   const dbUpdates: any = {};
   
@@ -219,7 +208,6 @@ export async function updateBudget(id: string, updates: Partial<InsertBudget>) {
     .from("budgets")
     .update(dbUpdates)
     .eq("id", id)
-    .eq("user_id", user.id) // Security: Ensure user owns this budget
     .select()
     .single();
 
@@ -236,14 +224,10 @@ export async function updateBudget(id: string, updates: Partial<InsertBudget>) {
 }
 
 export async function deleteBudget(id: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
   const { error } = await supabase
     .from("budgets")
     .delete()
-    .eq("id", id)
-    .eq("user_id", user.id); // Security: Ensure user owns this budget
+    .eq("id", id);
 
   if (error) throw error;
   return true;
@@ -304,9 +288,6 @@ export async function createSubscription(subscription: InsertSubscription) {
 }
 
 export async function updateSubscription(id: string, updates: Partial<InsertSubscription>) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
   // Transform camelCase to snake_case for Supabase
   const dbUpdates: any = {};
   
@@ -321,7 +302,6 @@ export async function updateSubscription(id: string, updates: Partial<InsertSubs
     .from("subscriptions")
     .update(dbUpdates)
     .eq("id", id)
-    .eq("user_id", user.id) // Security: Ensure user owns this subscription
     .select()
     .single();
 
@@ -337,14 +317,10 @@ export async function updateSubscription(id: string, updates: Partial<InsertSubs
 }
 
 export async function deleteSubscription(id: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
   const { error } = await supabase
     .from("subscriptions")
     .delete()
-    .eq("id", id)
-    .eq("user_id", user.id); // Security: Ensure user owns this subscription
+    .eq("id", id);
 
   if (error) throw error;
   return true;
@@ -359,7 +335,7 @@ export async function getDashboardMetrics(month: string) {
   const lastDay = new Date(parseInt(year), parseInt(monthNum), 0).getDate();
   const endDate = `${year}-${monthNum}-${String(lastDay).padStart(2, "0")}`;
 
-  const { data: transactions, error: transError} = await supabase
+  const { data: transactions, error: transError } = await supabase
     .from("transactions")
     .select("type, amount")
     .eq("user_id", user.id)
@@ -393,101 +369,4 @@ export async function getDashboardMetrics(month: string) {
     balance: income - expenses,
     remaining: totalBudget - expenses,
   };
-}
-
-// Categories
-export async function getCategories(type?: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
-  // Fetch both user-specific categories AND default categories
-  // Default categories have user_id = '00000000-0000-0000-0000-000000000000'
-  let query = supabase
-    .from("categories")
-    .select("*")
-    .in("user_id", [user.id, '00000000-0000-0000-0000-000000000000']);
-
-  if (type) {
-    query = query.eq("type", type);
-  }
-
-  const { data, error } = await query.order("name");
-
-  if (error) throw error;
-  
-  // Transform response back to camelCase
-  return (data || []).map(cat => ({
-    ...cat,
-    userId: cat.user_id,
-    isDefault: cat.is_default,
-    createdAt: cat.created_at,
-  }));
-}
-
-export async function createCategory(category: { name: string; type: string; color?: string }) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
-  const dbData = {
-    name: category.name,
-    type: category.type,
-    color: category.color || "#3b82f6",
-    is_default: false,
-    user_id: user.id,
-  };
-
-  const { data, error } = await supabase
-    .from("categories")
-    .insert([dbData])
-    .select()
-    .single();
-
-  if (error) throw error;
-  
-  return {
-    ...data,
-    userId: data.user_id,
-    isDefault: data.is_default,
-    createdAt: data.created_at,
-  };
-}
-
-export async function updateCategory(id: string, updates: { name?: string; color?: string }) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
-  const dbUpdates: any = {};
-  if (updates.name !== undefined) dbUpdates.name = updates.name;
-  if (updates.color !== undefined) dbUpdates.color = updates.color;
-
-  const { data, error } = await supabase
-    .from("categories")
-    .update(dbUpdates)
-    .eq("id", id)
-    .eq("user_id", user.id) // Security: Ensure user owns this category
-    .select()
-    .single();
-
-  if (error) throw error;
-  
-  return {
-    ...data,
-    userId: data.user_id,
-    isDefault: data.is_default,
-    createdAt: data.created_at,
-  };
-}
-
-export async function deleteCategory(id: string) {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
-  const { error } = await supabase
-    .from("categories")
-    .delete()
-    .eq("id", id)
-    .eq("user_id", user.id); // Security: Ensure user owns this category
-
-  if (error) throw error;
-  return true;
 }
