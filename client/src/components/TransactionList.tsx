@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Edit, Trash2 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { Transaction } from "@shared/schema";
-import { apiRequest } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { getTransactionsByDateRange, deleteTransaction as deleteTransactionDb } from "@/lib/supabase-db";
 
 interface TransactionListProps {
   currentMonth: string;
@@ -19,15 +19,15 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
   const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
 
   const { data: transactions = [], isLoading } = useQuery<Transaction[]>({
-    queryKey: ["/api/transactions", startDate, endDate],
-    queryFn: () => apiRequest(`/api/transactions?startDate=${startDate}&endDate=${endDate}`),
+    queryKey: ["transactions", startDate, endDate],
+    queryFn: () => getTransactionsByDateRange(startDate, endDate),
   });
 
   const deleteTransaction = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/transactions/${id}`, { method: "DELETE" }),
+    mutationFn: deleteTransactionDb,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast({
         title: "Transaction deleted",
         description: "The transaction has been removed",
@@ -98,8 +98,8 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
                         day: "numeric",
                       })}
                     </td>
-                    <td className="py-3 pr-4 text-sm font-medium" data-testid={`text-description-${transaction.id}`}>
-                      {transaction.description}
+                    <td className="py-3 pr-4 text-sm font-medium" data-testid={`text-note-${transaction.id}`}>
+                      {transaction.note || "-"}
                     </td>
                     <td className="py-3 pr-4 text-sm" data-testid={`text-category-${transaction.id}`}>
                       {transaction.category}
@@ -124,7 +124,7 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
                           size="icon"
                           variant="ghost"
                           onClick={() => handleEdit(transaction.id)}
-                          aria-label={`Edit transaction ${transaction.description}`}
+                          aria-label={`Edit transaction`}
                           data-testid={`button-edit-${transaction.id}`}
                         >
                           <Edit className="h-4 w-4" />
@@ -133,7 +133,7 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
                           size="icon"
                           variant="ghost"
                           onClick={() => handleDelete(transaction.id)}
-                          aria-label={`Delete transaction ${transaction.description}`}
+                          aria-label={`Delete transaction`}
                           data-testid={`button-delete-${transaction.id}`}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -155,8 +155,8 @@ export default function TransactionList({ currentMonth }: TransactionListProps) 
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <p className="font-medium" data-testid={`text-description-${transaction.id}`}>
-                      {transaction.description}
+                    <p className="font-medium" data-testid={`text-note-${transaction.id}`}>
+                      {transaction.note || transaction.category}
                     </p>
                     <p className="text-sm text-muted-foreground" data-testid={`text-category-${transaction.id}`}>
                       {transaction.category} •{" "}

@@ -12,33 +12,30 @@ import {
 import { Card } from "@/components/ui/card";
 import { Plus } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { createTransaction as createTransactionDb } from "@/lib/supabase-db";
 
 export default function AddTransactionForm() {
   const { toast } = useToast();
   const [type, setType] = useState<"income" | "expense">("expense");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("");
-  const [description, setDescription] = useState("");
+  const [note, setNote] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
 
   const createTransaction = useMutation({
-    mutationFn: (data: any) => apiRequest("/api/transactions", {
-      method: "POST",
-      body: JSON.stringify(data),
-    }),
+    mutationFn: createTransactionDb,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       toast({
         title: "Transaction added",
         description: "Your transaction has been recorded successfully",
       });
       setAmount("");
       setCategory("");
-      setDescription("");
+      setNote("");
     },
     onError: (error: Error) => {
       toast({
@@ -55,7 +52,7 @@ export default function AddTransactionForm() {
       amount: parseFloat(amount),
       type,
       category,
-      description,
+      note,
       date,
     });
   };
@@ -129,14 +126,14 @@ export default function AddTransactionForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="note">Note</Label>
             <Input
-              id="description"
+              id="note"
               type="text"
-              placeholder="Brief description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              data-testid="input-description"
+              placeholder="Brief note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              data-testid="input-note"
             />
           </div>
 

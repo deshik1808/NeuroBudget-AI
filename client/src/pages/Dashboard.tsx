@@ -23,8 +23,11 @@ export default function Dashboard() {
     balance: number;
     remaining: number;
   }>({
-    queryKey: ["/api/dashboard", currentMonth],
-    queryFn: () => apiRequest(`/api/dashboard/${currentMonth}`),
+    queryKey: ["dashboard", currentMonth],
+    queryFn: async () => {
+      const { getDashboardMetrics } = await import("@/lib/supabase-db");
+      return getDashboardMetrics(currentMonth);
+    },
     refetchOnMount: true,
     refetchOnWindowFocus: true,
   });
