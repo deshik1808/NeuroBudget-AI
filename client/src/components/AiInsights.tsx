@@ -5,7 +5,7 @@ import { Lightbulb, TrendingDown, AlertTriangle, CheckCircle, ArrowRight } from 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Budget, Transaction } from "@shared/schema";
-import { apiRequest } from "@/lib/api";
+import { getBudgetsByMonth, getTransactionsByDateRange } from "@/lib/supabase-db";
 
 interface Insight {
   id: string;
@@ -28,13 +28,13 @@ export default function AiInsights({ currentMonth }: AiInsightsProps) {
   const endDate = `${year}-${String(month).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`;
 
   const { data: transactions = [] } = useQuery<Transaction[]>({
-    queryKey: ["/api/transactions", startDate, endDate],
-    queryFn: () => apiRequest(`/api/transactions?startDate=${startDate}&endDate=${endDate}`),
+    queryKey: ["transactions", startDate, endDate],
+    queryFn: () => getTransactionsByDateRange(startDate, endDate),
   });
 
   const { data: budgets = [] } = useQuery<Budget[]>({
-    queryKey: ["/api/budgets", currentMonth],
-    queryFn: () => apiRequest(`/api/budgets?month=${currentMonth}`),
+    queryKey: ["budgets", currentMonth],
+    queryFn: () => getBudgetsByMonth(currentMonth),
   });
 
   // Generate AI insights based on data

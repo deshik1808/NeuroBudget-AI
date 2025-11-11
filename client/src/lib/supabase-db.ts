@@ -2,15 +2,25 @@ import { supabase } from "./supabase";
 import type { InsertTransaction, Transaction, InsertBudget, Budget, InsertSubscription, Subscription } from "@shared/schema";
 
 export async function getTransactionsByDateRange(startDate: string, endDate: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   const { data, error } = await supabase
     .from("transactions")
     .select("*")
+    .eq("user_id", user.id)
     .gte("date", startDate)
     .lte("date", endDate)
     .order("date", { ascending: false });
 
   if (error) throw error;
-  return data as Transaction[];
+  
+  // Transform snake_case to camelCase
+  return (data || []).map(t => ({
+    ...t,
+    userId: t.user_id,
+    createdAt: t.created_at,
+  })) as Transaction[];
 }
 
 export async function createTransaction(transaction: InsertTransaction) {
@@ -50,13 +60,25 @@ export async function deleteTransaction(id: string) {
 }
 
 export async function getBudgetsByMonth(month: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   const { data, error } = await supabase
     .from("budgets")
     .select("*")
+    .eq("user_id", user.id)
     .eq("month", month);
 
   if (error) throw error;
-  return data as Budget[];
+  
+  // Transform snake_case to camelCase and parse JSON
+  return (data || []).map(b => ({
+    ...b,
+    userId: b.user_id,
+    totalBudget: b.total_budget,
+    categoryLimits: b.category_limits,
+    createdAt: b.created_at,
+  })) as Budget[];
 }
 
 export async function createBudget(budget: InsertBudget) {
@@ -119,14 +141,25 @@ export async function deleteBudget(id: string) {
 }
 
 export async function getSubscriptions() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   const { data, error } = await supabase
     .from("subscriptions")
     .select("*")
+    .eq("user_id", user.id)
     .eq("active", "true")
     .order("next_due", { ascending: true });
 
   if (error) throw error;
-  return data as Subscription[];
+  
+  // Transform snake_case to camelCase
+  return (data || []).map(s => ({
+    ...s,
+    userId: s.user_id,
+    nextDue: s.next_due,
+    createdAt: s.created_at,
+  })) as Subscription[];
 }
 
 export async function createSubscription(subscription: InsertSubscription) {
@@ -166,6 +199,9 @@ export async function deleteSubscription(id: string) {
 }
 
 export async function getDashboardMetrics(month: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
   const [year, monthNum] = month.split("-");
   const startDate = `${year}-${monthNum}-01`;
   const lastDay = new Date(parseInt(year), parseInt(monthNum), 0).getDate();
@@ -174,6 +210,7 @@ export async function getDashboardMetrics(month: string) {
   const { data: transactions, error: transError } = await supabase
     .from("transactions")
     .select("type, amount")
+    .eq("user_id", user.id)
     .gte("date", startDate)
     .lte("date", endDate);
 
@@ -190,6 +227,7 @@ export async function getDashboardMetrics(month: string) {
   const { data: budgets, error: budgetError } = await supabase
     .from("budgets")
     .select("total_budget")
+    .eq("user_id", user.id)
     .eq("month", month);
 
   if (budgetError) throw budgetError;
