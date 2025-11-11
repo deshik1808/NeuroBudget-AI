@@ -6,6 +6,8 @@ import BudgetEditor from "@/components/BudgetEditor";
 import Subscriptions from "@/components/Subscriptions";
 import AiInsights from "@/components/AiInsights";
 import { TrendingUp, TrendingDown, Wallet, PiggyBank } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { monthKey } from "@/utils/date";
@@ -65,14 +67,32 @@ export default function Dashboard() {
                 icon={Wallet}
                 testId="card-balance"
               />
-              <DashboardCard
-                title="Remaining Budget"
-                amount={isLoading ? 0 : (metrics?.remaining || 0)}
-                icon={PiggyBank}
-                trend="77% of monthly budget"
-                trendPositive={true}
-                testId="card-remaining"
-              />
+              <Card className="p-6" data-testid="card-remaining">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-muted-foreground" data-testid="text-card-remaining-label">
+                      Remaining Budget
+                    </p>
+                    <p
+                      className="mt-2 text-4xl font-bold font-mono"
+                      data-testid="text-card-remaining-amount"
+                    >
+                      {new Intl.NumberFormat("en-IN", {
+                        style: "currency",
+                        currency: "INR",
+                      }).format(isLoading ? 0 : (metrics?.remaining || 0))}
+                    </p>
+                    {!isLoading && (metrics?.remaining || 0) < 0 && (
+                      <Badge variant="destructive" className="mt-2" data-testid="badge-over-budget">
+                        Over budget
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="rounded-lg bg-primary/10 p-3">
+                    <PiggyBank className="h-6 w-6 text-primary" aria-hidden="true" />
+                  </div>
+                </div>
+              </Card>
             </div>
           </section>
 
