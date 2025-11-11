@@ -24,6 +24,9 @@ Preferred communication style: Simple, everyday language.
   - Date utilities (monthKey, startOfMonth, endOfMonth) for consistent month handling
   - AddTransactionForm with amount validation (>0, no NaN/zero/negative values)
   - TransactionList with type badges (income/expense), INR formatting, soft-fail error UI
+  - **TransactionFormDialog for editing** (modal dialog with react-hook-form + Zod validation)
+  - Edit/Delete buttons fully functional with proper mutations and cache invalidation
+  - Form reset on dialog open ensures fresh data for each transaction
   - Dashboard uses date utilities for month calculations
   - All components tested with architect approval
 ✅ **Budgets feature completed:**
@@ -57,9 +60,13 @@ Preferred communication style: Simple, everyday language.
   - Toast notifications for success/error states
   - Architect approved
 
+✅ **Schema transformation (camelCase ↔ snake_case) fixed:**
+  - All create/update functions now properly transform field names before sending to Supabase
+  - Transactions, Budgets, and Subscriptions all working correctly
+  - No more "column not found" errors
+
 **Remaining Work:**
 🔨 Update AiInsights component for new budget schema
-🔨 Run Supabase SQL to create tables with RLS policies
 🔨 Test end-to-end authentication and data isolation
 
 **Schema Changes:**
