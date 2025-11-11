@@ -148,7 +148,7 @@ export async function getSubscriptions() {
     .from("subscriptions")
     .select("*")
     .eq("user_id", user.id)
-    .eq("active", "true")
+    .eq("active", true)
     .order("next_due", { ascending: true });
 
   if (error) throw error;

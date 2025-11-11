@@ -92,10 +92,10 @@ export default function Subscriptions() {
                     {subscription.name}
                   </h3>
                   <Badge
-                    variant={subscription.status === "active" ? "default" : "secondary"}
+                    variant={subscription.active ? "default" : "secondary"}
                     data-testid={`badge-status-${subscription.id}`}
                   >
-                    {subscription.status}
+                    {subscription.active ? "active" : "inactive"}
                   </Badge>
                 </div>
 
@@ -104,16 +104,16 @@ export default function Subscriptions() {
                     ₹{parseFloat(subscription.amount).toFixed(2)}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    per {subscription.billingCycle === "monthly" ? "month" : "year"}
+                    per {subscription.frequency === "monthly" ? "month" : subscription.frequency === "quarterly" ? "quarter" : "year"}
                   </p>
                 </div>
 
                 <div className="text-sm text-muted-foreground" data-testid={`text-next-due-${subscription.id}`}>
                   <p>
                     Next due:{" "}
-                    {new Date(subscription.nextDueDate).toLocaleDateString("en-US", {
+                    {new Date(subscription.nextDue).toLocaleDateString("en-IN", {
+                      day: "2-digit",
                       month: "short",
-                      day: "numeric",
                     })}
                   </p>
                 </div>
