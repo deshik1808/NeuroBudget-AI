@@ -18,9 +18,9 @@ The backend uses Express.js with TypeScript and Node.js (ESM). It features a RES
 
 ### Data Model
 - **Transactions**: Stores income and expense records with amount, type, category, note, and date. Features user-scoped queries via Supabase RLS, date range filtering, and precise numeric currency values.
-- **Budgets**: Manages monthly budgets with a total amount and fixed 7-category limits stored as a JSON object (Rent, Groceries, Transport, Utilities, Entertainment, Misc, Subscriptions). Supports user-scoped queries and budget vs. actual spending comparisons.
-- **Subscriptions**: Tracks recurring payments including name, amount, frequency, next due date, and active status. Supports user-scoped queries and enables cost forecasting.
-- **Analytics**: The dashboard aggregates monthly income, expenses, balance, and remaining budget, with real-time calculations and client-side insight generation.
+- **Budgets**: Manages monthly budgets with a total amount and fixed 7-category limits stored as a JSON object (Rent, Groceries, Transport, Utilities, Entertainment, Misc, Subscriptions). Supports user-scoped queries and budget vs. actual spending comparisons. Category keys are normalized (trim + lowercase) for consistent matching.
+- **Subscriptions**: Tracks recurring payments including name, amount, frequency, next due date, and active status (boolean type). Supports user-scoped queries and enables cost forecasting. Query filters use `.eq("active", true)` for boolean comparison.
+- **Analytics**: The dashboard aggregates monthly income, expenses, balance, and remaining budget, with real-time calculations and client-side insight generation. The `getInsightsSummary` service provides comprehensive metrics including burn rate, days left, top/overspent categories, and upcoming subscriptions.
 
 ### UI/UX Decisions
 - **Color Scheme**: Custom color system using HSL with CSS variables for theme support.
@@ -39,13 +39,14 @@ The backend uses Express.js with TypeScript and Node.js (ESM). It features a RES
 - **Row-Level Security (RLS)**: All data queries are properly filtered by the authenticated user.
 - **Schema Transformation**: `snake_case` to `camelCase` transformation for consistency.
 - **Transactions Management**: Add, edit, delete transactions with amount validation, type badges, and INR formatting. Includes a dialog for editing transactions.
-- **Budgets Management**: Fixed 7-category system with inline editing, initialization to ₹0, and validation for category limits <= total budget. Progress bars and overspend alerts.
-- **Subscriptions Management**: Add, edit, delete subscriptions with modal forms, validation, status badges, and INR formatting.
-- **AI Insights Infrastructure**: Client-side Gemini API integration for generating insights based on financial data, using prompt engineering for structured JSON output (`InsightCard` types).
+- **Budgets Management**: Fixed 7-category system with inline editing, initialization to ₹0, and validation for category limits <= total budget. Progress bars and overspend alerts. Category normalization (trim + lowercase) ensures accurate budget-vs-spending comparisons.
+- **Subscriptions Management**: Add, edit, delete subscriptions with modal forms, validation, status badges, and INR formatting. Uses boolean `active` field (migrated from text).
+- **AI Insights Infrastructure**: Complete service layer with `getInsightsSummary` providing 15+ metrics: totals, balance, remaining budget, burn rate, days left (month-aware for past/current/future), top 5 categories by spending, overspent categories, and upcoming subscriptions (next 30 days). Client-side Gemini API integration for generating insights based on financial data, using prompt engineering for structured JSON output (`InsightCard` types).
 - **CSV Export**: Client-side export of transactions by month, with typed data access, UTF-8 BOM, proper escaping, and user-friendly UX.
 - **Dashboard**: Displays key financial metrics, including an "Over Budget" badge when applicable.
 - **Routing**: Explicit `/dashboard` route with root `/` redirecting.
-- **Category Synchronization**: Fixed categories (rent, groceries, transport, utilities, entertainment, misc, subscriptions) are synchronized across relevant forms and budget.
+- **Category Synchronization**: Fixed categories (rent, groceries, transport, utilities, entertainment, misc, subscriptions) are synchronized across relevant forms and budget with trim + lowercase normalization.
+- **Currency Formatting**: `formatINR()` utility using `Intl.NumberFormat('en-IN')` for consistent INR display across the application.
 
 ## External Dependencies
 
