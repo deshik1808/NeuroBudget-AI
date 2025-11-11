@@ -335,7 +335,7 @@ export async function getDashboardMetrics(month: string) {
   const lastDay = new Date(parseInt(year), parseInt(monthNum), 0).getDate();
   const endDate = `${year}-${monthNum}-${String(lastDay).padStart(2, "0")}`;
 
-  const { data: transactions, error: transError } = await supabase
+  const { data: transactions, error: transError} = await supabase
     .from("transactions")
     .select("type, amount")
     .eq("user_id", user.id)
@@ -369,4 +369,99 @@ export async function getDashboardMetrics(month: string) {
     balance: income - expenses,
     remaining: totalBudget - expenses,
   };
+}
+
+// Categories
+export async function getCategories(type?: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  let query = supabase
+    .from("categories")
+    .select("*")
+    .eq("user_id", user.id);
+
+  if (type) {
+    query = query.eq("type", type);
+  }
+
+  const { data, error } = await query.order("name");
+
+  if (error) throw error;
+  
+  // Transform response back to camelCase
+  return (data || []).map(cat => ({
+    ...cat,
+    userId: cat.user_id,
+    isDefault: cat.is_default,
+    createdAt: cat.created_at,
+  }));
+}
+
+export async function createCategory(category: { name: string; type: string; color?: string }) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const dbData = {
+    name: category.name,
+    type: category.type,
+    color: category.color || "#3b82f6",
+    is_default: false,
+    user_id: user.id,
+  };
+
+  const { data, error } = await supabase
+    .from("categories")
+    .insert([dbData])
+    .select()
+    .single();
+
+  if (error) throw error;
+  
+  return {
+    ...data,
+    userId: data.user_id,
+    isDefault: data.is_default,
+    createdAt: data.created_at,
+  };
+}
+
+export async function updateCategory(id: string, updates: { name?: string; color?: string }) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const dbUpdates: any = {};
+  if (updates.name !== undefined) dbUpdates.name = updates.name;
+  if (updates.color !== undefined) dbUpdates.color = updates.color;
+
+  const { data, error } = await supabase
+    .from("categories")
+    .update(dbUpdates)
+    .eq("id", id)
+    .eq("user_id", user.id) // Security: Ensure user owns this category
+    .select()
+    .single();
+
+  if (error) throw error;
+  
+  return {
+    ...data,
+    userId: data.user_id,
+    isDefault: data.is_default,
+    createdAt: data.created_at,
+  };
+}
+
+export async function deleteCategory(id: string) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  const { error } = await supabase
+    .from("categories")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id); // Security: Ensure user owns this category
+
+  if (error) throw error;
+  return true;
 }

@@ -7,8 +7,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { AlertCircle, Edit2, X, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import type { Budget, Transaction, InsertBudget } from "@shared/schema";
-import { getBudgetsByMonth, getTransactionsByDateRange, createBudget, updateBudget } from "@/lib/supabase-db";
+import type { Budget, Transaction, InsertBudget, Category } from "@shared/schema";
+import { getBudgetsByMonth, getTransactionsByDateRange, createBudget, updateBudget, getCategories } from "@/lib/supabase-db";
 import { queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { startOfMonth, endOfMonth } from "@/utils/date";
@@ -17,16 +17,6 @@ interface BudgetEditorProps {
   currentMonth: string;
 }
 
-const FIXED_CATEGORIES = [
-  "Rent",
-  "Groceries",
-  "Transport",
-  "Utilities",
-  "Entertainment",
-  "Misc",
-  "Subscriptions",
-];
-
 export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
   const { toast } = useToast();
   const [isEditingTotal, setIsEditingTotal] = useState(false);
@@ -34,6 +24,12 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
   const [editingLimits, setEditingLimits] = useState<Record<string, string>>({});
   const [isExpanded, setIsExpanded] = useState(false);
   const ITEMS_TO_SHOW = 4;
+
+  // Fetch expense categories
+  const { data: expenseCategories = [] } = useQuery<Category[]>({
+    queryKey: ["categories", "expense"],
+    queryFn: () => getCategories("expense"),
+  });
 
   // Fetch budget for current month
   const { data: budgets = [], isLoading: budgetsLoading } = useQuery<Budget[]>({
@@ -129,10 +125,10 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
         updates: { totalBudget: amount, month: currentMonth },
       });
     } else {
-      // Initialize all 7 categories with 0
+      // Initialize all expense categories with 0
       const initialLimits: Record<string, number> = {};
-      FIXED_CATEGORIES.forEach(cat => {
-        initialLimits[cat] = 0;
+      expenseCategories.forEach(cat => {
+        initialLimits[cat.name] = 0;
       });
       
       createBudgetMutation.mutate({
@@ -264,7 +260,8 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
         <>
           <h3 className="text-base font-medium mb-4">Category Limits</h3>
           <div className="space-y-3">
-            {FIXED_CATEGORIES.slice(0, ITEMS_TO_SHOW).map((category) => {
+            {expenseCategories.slice(0, ITEMS_TO_SHOW).map((cat) => {
+              const category = cat.name;
               const limit = categoryLimits[category] || 0;
               const spent = getSpentAmount(category);
               const percentage = limit > 0 ? (spent / limit) * 100 : 0;
@@ -367,10 +364,11 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
                 </div>
               );
             })}
-            {FIXED_CATEGORIES.length > ITEMS_TO_SHOW && (
+            {expenseCategories.length > ITEMS_TO_SHOW && (
               <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
                 <CollapsibleContent className="space-y-3">
-                  {FIXED_CATEGORIES.slice(ITEMS_TO_SHOW).map((category) => {
+                  {expenseCategories.slice(ITEMS_TO_SHOW).map((cat) => {
+                    const category = cat.name;
                     const limit = categoryLimits[category] || 0;
                     const spent = getSpentAmount(category);
                     const percentage = limit > 0 ? (spent / limit) * 100 : 0;
@@ -477,7 +475,7 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
               </Collapsible>
             )}
           </div>
-          {FIXED_CATEGORIES.length > ITEMS_TO_SHOW && (
+          {expenseCategories.length > ITEMS_TO_SHOW && (
             <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
               <CollapsibleTrigger asChild>
                 <Button
@@ -491,7 +489,7 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
                     </>
                   ) : (
                     <>
-                      See All ({FIXED_CATEGORIES.length - ITEMS_TO_SHOW} more) <ChevronDown className="ml-2 h-4 w-4" />
+                      See All ({expenseCategories.length - ITEMS_TO_SHOW} more) <ChevronDown className="ml-2 h-4 w-4" />
                     </>
                   )}
                 </Button>
