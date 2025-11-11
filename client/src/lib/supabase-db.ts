@@ -27,26 +27,57 @@ export async function createTransaction(transaction: InsertTransaction) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
+  // Transform camelCase to snake_case for Supabase
+  const dbData: any = {
+    type: transaction.type,
+    amount: transaction.amount,
+    category: transaction.category,
+    date: transaction.date,
+    note: transaction.note,
+    user_id: user.id,
+  };
+
   const { data, error } = await supabase
     .from("transactions")
-    .insert([{ ...transaction, user_id: user.id }])
+    .insert([dbData])
     .select()
     .single();
 
   if (error) throw error;
-  return data as Transaction;
+  
+  // Transform response back to camelCase
+  return {
+    ...data,
+    userId: data.user_id,
+    createdAt: data.created_at,
+  } as Transaction;
 }
 
 export async function updateTransaction(id: string, updates: Partial<InsertTransaction>) {
+  // Transform camelCase to snake_case for Supabase
+  const dbUpdates: any = {};
+  
+  if (updates.type !== undefined) dbUpdates.type = updates.type;
+  if (updates.amount !== undefined) dbUpdates.amount = updates.amount;
+  if (updates.category !== undefined) dbUpdates.category = updates.category;
+  if (updates.date !== undefined) dbUpdates.date = updates.date;
+  if (updates.note !== undefined) dbUpdates.note = updates.note;
+
   const { data, error } = await supabase
     .from("transactions")
-    .update(updates)
+    .update(dbUpdates)
     .eq("id", id)
     .select()
     .single();
 
   if (error) throw error;
-  return data as Transaction;
+  
+  // Transform response back to camelCase
+  return {
+    ...data,
+    userId: data.user_id,
+    createdAt: data.created_at,
+  } as Transaction;
 }
 
 export async function deleteTransaction(id: string) {
@@ -89,45 +120,65 @@ export async function createBudget(budget: InsertBudget) {
     ? budget.categoryLimits 
     : JSON.stringify(budget.categoryLimits || {});
 
+  // Transform camelCase to snake_case for Supabase
+  const dbData: any = {
+    month: budget.month,
+    total_budget: budget.totalBudget?.toString() || "0",
+    category_limits: categoryLimitsJson,
+    user_id: user.id,
+  };
+
   const { data, error } = await supabase
     .from("budgets")
-    .insert([{ 
-      ...budget,
-      user_id: user.id,
-      category_limits: categoryLimitsJson,
-      total_budget: budget.totalBudget?.toString() || "0"
-    }])
+    .insert([dbData])
     .select()
     .single();
 
   if (error) throw error;
-  return data as Budget;
+  
+  // Transform response back to camelCase
+  return {
+    ...data,
+    userId: data.user_id,
+    totalBudget: data.total_budget,
+    categoryLimits: data.category_limits,
+    createdAt: data.created_at,
+  } as Budget;
 }
 
 export async function updateBudget(id: string, updates: Partial<InsertBudget>) {
-  const updateData: any = { ...updates };
+  // Transform camelCase to snake_case for Supabase
+  const dbUpdates: any = {};
   
-  if (updates.categoryLimits !== undefined) {
-    updateData.category_limits = typeof updates.categoryLimits === 'string'
-      ? updates.categoryLimits
-      : JSON.stringify(updates.categoryLimits);
-    delete updateData.categoryLimits;
-  }
+  if (updates.month !== undefined) dbUpdates.month = updates.month;
   
   if (updates.totalBudget !== undefined) {
-    updateData.total_budget = updates.totalBudget.toString();
-    delete updateData.totalBudget;
+    dbUpdates.total_budget = updates.totalBudget.toString();
+  }
+  
+  if (updates.categoryLimits !== undefined) {
+    dbUpdates.category_limits = typeof updates.categoryLimits === 'string'
+      ? updates.categoryLimits
+      : JSON.stringify(updates.categoryLimits);
   }
 
   const { data, error } = await supabase
     .from("budgets")
-    .update(updateData)
+    .update(dbUpdates)
     .eq("id", id)
     .select()
     .single();
 
   if (error) throw error;
-  return data as Budget;
+  
+  // Transform response back to camelCase
+  return {
+    ...data,
+    userId: data.user_id,
+    totalBudget: data.total_budget,
+    categoryLimits: data.category_limits,
+    createdAt: data.created_at,
+  } as Budget;
 }
 
 export async function deleteBudget(id: string) {
