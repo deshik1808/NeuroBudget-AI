@@ -39,10 +39,11 @@ Preferred communication style: Simple, everyday language.
   - Form uses react-hook-form with Zod validation
   - **String-based amount input pattern** for robust currency handling:
     - Input uses type="text" with inputMode="numeric" for cross-browser compatibility
-    - Sanitizes input to allow only digits and single decimal point
-    - Prevents multiple decimals (e.g., "12.34.56" → "12.3456")
-    - Strips leading zeros while preserving "0" and "0."
-    - Validates parsed number on submit (must be finite and > 0)
+    - Allows free typing with no onChange manipulation (users can type "0222", clear field, etc.)
+    - Two-step submit validation:
+      1. Regex check `/^\d+(\.\d+)?$/` ensures clean numeric format
+      2. Parse and validate `Number.isFinite(amt) && amt > 0`
+    - User-friendly error messages via form.setError
   - **Native date input pattern** for simple date handling:
     - Uses native HTML5 `<input type="date">` (better mobile UX)
     - todayYMD() utility for timezone-aware default dates
