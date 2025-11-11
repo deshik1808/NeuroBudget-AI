@@ -28,12 +28,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
-import { format } from "date-fns";
 import type { Subscription, InsertSubscription } from "@shared/schema";
-import { insertSubscriptionSchema } from "@shared/schema";
+
+// Utility to get today's date in YYYY-MM-DD format (timezone-aware)
+const todayYMD = () => {
+  const d = new Date();
+  const tzFixed = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return tzFixed.toISOString().slice(0, 10);
+};
 
 // Form schema uses string for amount to avoid floating-point issues
 const subscriptionFormSchema = z.object({
@@ -77,7 +79,7 @@ export default function SubscriptionFormDialog({
       name: "",
       amount: "",
       frequency: "monthly",
-      nextDue: new Date().toISOString().split("T")[0],
+      nextDue: todayYMD(),
       note: "",
       active: true,
     },
@@ -90,7 +92,7 @@ export default function SubscriptionFormDialog({
         name: subscription.name,
         amount: subscription.amount, // Keep as string
         frequency: subscription.frequency as "monthly" | "quarterly" | "yearly",
-        nextDue: subscription.nextDue,
+        nextDue: subscription.nextDue.split("T")[0], // Normalize ISO timestamp to YYYY-MM-DD
         note: subscription.note || "",
         active: subscription.active === "true",
       });
@@ -99,7 +101,7 @@ export default function SubscriptionFormDialog({
         name: "",
         amount: "",
         frequency: "monthly",
-        nextDue: new Date().toISOString().split("T")[0],
+        nextDue: todayYMD(),
         note: "",
         active: true,
       });
@@ -223,38 +225,16 @@ export default function SubscriptionFormDialog({
               control={form.control}
               name="nextDue"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem>
                   <FormLabel>Next Due Date</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          className="justify-start text-left font-normal"
-                          data-testid="button-select-date"
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {field.value ? (
-                            format(new Date(field.value), "PPP")
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value ? new Date(field.value) : undefined}
-                        onSelect={(date) => {
-                          if (date) {
-                            field.onChange(date.toISOString().split("T")[0]);
-                          }
-                        }}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
+                  <FormControl>
+                    <Input
+                      type="date"
+                      data-testid="input-subscription-nextdue"
+                      value={field.value}
+                      onChange={(e) => field.onChange(e.target.value)}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
