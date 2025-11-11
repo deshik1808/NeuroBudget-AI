@@ -183,7 +183,11 @@ export async function getInsightCards(params: GetInsightCardsParams): Promise<Ge
     try {
       aiResponse = await generateInsights(fullPrompt);
     } catch (error) {
-      console.error("[Insights] AI generation failed:", error);
+      console.error("[Insights] AI generation failed:", {
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        apiKey: import.meta.env.VITE_GEMINI_API_KEY ? 'SET (length: ' + import.meta.env.VITE_GEMINI_API_KEY.length + ')' : 'NOT SET'
+      });
       // Fallback to local cards on AI error
       const fallbackCards = generateFallbackCards(summary);
       
