@@ -114,11 +114,13 @@ export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-3">
-            <img 
-              src={logoImage} 
-              alt="NeuroBudget AI Logo" 
-              className="h-10 w-10 rounded-full object-cover ring-2 ring-primary/20"
-            />
+            <div className="h-11 w-11 rounded-full bg-gradient-to-br from-primary/10 to-primary/5 p-1 ring-2 ring-primary/20">
+              <img 
+                src={logoImage} 
+                alt="NeuroBudget AI Logo" 
+                className="h-full w-full rounded-full object-contain"
+              />
+            </div>
             <h1 className="text-xl font-bold bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
               NeuroBudget AI
             </h1>
