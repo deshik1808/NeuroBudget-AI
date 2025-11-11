@@ -42,11 +42,13 @@ The backend uses Express.js with TypeScript and Node.js (ESM). It features a RES
 - **Budgets Management**: Fixed 7-category system with inline editing, initialization to ₹0, and validation for category limits <= total budget. Progress bars and overspend alerts. Category normalization (trim + lowercase) ensures accurate budget-vs-spending comparisons.
 - **Subscriptions Management**: Add, edit, delete subscriptions with modal forms, validation, status badges, and INR formatting. Uses boolean `active` field (migrated from text).
 - **AI Insights Infrastructure**: Complete service layer with `getInsightsSummary` providing 15+ metrics: totals, balance, remaining budget, burn rate, days left (month-aware for past/current/future), top 5 categories by spending, overspent categories, and upcoming subscriptions (next 30 days). Client-side Gemini API integration with strict JSON parsing:
+  - **Unified Service (`insights.ts`)**: `getInsightCards({ userId?, yearMonth })` with 10-minute in-memory caching, honors explicit userId or uses authenticated user
   - **Prompt Engineering**: Requests exactly 5 insight cards with max 150 char text, enforces forecast and subscription card types
   - **Parser (`insightParser.ts`)**: 3-tier JSON extraction (direct parse, code block regex, array match), field sanitization, length clamping
   - **Validation**: Ensures at least 1 forecast and 1 subscription card when applicable
-  - **Fallback Synthesis**: Generates local cards from summary data when AI parsing fails
+  - **Fallback Synthesis**: Generates 3 local cards from summary data when API key is missing or AI fails
   - **Type Safety**: All cards validated against `InsightCard` interface with enum checking
+  - **Error Resilience**: Multiple fallback layers ensure app never breaks (API key missing → AI error → summary error → minimal error card)
 - **CSV Export**: Client-side export of transactions by month, with typed data access, UTF-8 BOM, proper escaping, and user-friendly UX.
 - **Dashboard**: Displays key financial metrics, including an "Over Budget" badge when applicable.
 - **Routing**: Explicit `/dashboard` route with root `/` redirecting.
