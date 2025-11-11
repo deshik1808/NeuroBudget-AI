@@ -37,13 +37,17 @@ export interface SummaryInput {
 }
 
 export function buildInsightsUserPrompt(summary: SummaryInput): string {
-  const categoryBreakdown = Object.entries(summary.categorySpending)
-    .map(([cat, spent]) => {
-      const limit = summary.categoryLimits[cat] || 0;
-      const percentage = limit > 0 ? Math.round((spent / limit) * 100) : 0;
-      return `  - ${cat}: ₹${spent.toFixed(0)} / ₹${limit.toFixed(0)} (${percentage}%)`;
-    })
+  const topCategoriesText = summary.topCategories
+    .map(c => `  - ${c.category}: ₹${c.spent.toFixed(0)} / ₹${c.limit.toFixed(0)} (${c.percentUsed.toFixed(0)}%)`)
     .join('\n');
+
+  const overspentText = summary.overspentCategories.length > 0
+    ? `\nOverspent categories: ${summary.overspentCategories.map(c => c.category).join(', ')}`
+    : '';
+
+  const subscriptionsText = summary.upcomingSubscriptions.length > 0
+    ? `\nUpcoming subscriptions (next 30 days):\n${summary.upcomingSubscriptions.map(s => `  - ${s.name}: ₹${s.amount} on ${s.nextDue}`).join('\n')}`
+    : '';
 
   return `${systemPrompt}
 
@@ -51,30 +55,42 @@ Analyze this financial summary for ${summary.month}:
 
 Income: ₹${summary.totalIncome.toFixed(0)}
 Expenses: ₹${summary.totalExpenses.toFixed(0)}
+Balance: ₹${summary.balance.toFixed(0)}
 Budget: ₹${summary.totalBudget.toFixed(0)}
-Remaining: ₹${summary.remainingBudget.toFixed(0)}
+Remaining Budget: ₹${summary.remainingBudget.toFixed(0)}
+Days Left: ${summary.daysLeft}
+Daily Burn Rate: ₹${summary.burnRate.toFixed(0)}
 
-Category Spending:
-${categoryBreakdown}
+Top Spending Categories:
+${topCategoriesText}${overspentText}
 
-Subscriptions: ${summary.subscriptionCount} active (₹${summary.totalSubscriptionCost.toFixed(0)}/month)
+Subscriptions: ${summary.subscriptionCount} active (₹${summary.totalSubscriptionCost.toFixed(0)}/month)${subscriptionsText}
 
-Provide 3-4 specific, actionable insights as a JSON array of objects with this structure:
+CRITICAL INSTRUCTIONS:
+1. Return EXACTLY 5 insight cards as a strict JSON array
+2. Each card MUST have: type, title, text, severity
+3. The "text" field MUST be 150 characters or less
+4. Include at least 1 "forecast" card (budget projection, spending trend)
+5. Include at least 1 "subscription" card if subscriptions exist
+6. Use these exact types: "insight", "forecast", "suggestion", "subscription"
+7. Use these exact severities: "info", "warning", "success"
+8. Optional "cta" field: { "label": "string", "action": "string" }
+
+JSON Schema (return ONLY this, no markdown, no explanations):
 [
   {
     "type": "insight" | "forecast" | "suggestion" | "subscription",
-    "title": "Brief title",
-    "text": "One sentence insight or suggestion",
+    "title": "Brief title (max 50 chars)",
+    "text": "Actionable insight (max 150 chars)",
     "severity": "info" | "warning" | "success",
-    "cta": { "label": "Action text", "action": "action-id" } // optional
+    "cta": { "label": "Action text", "action": "action-id" }
   }
 ]
 
 Focus on:
-1. Budget adherence (celebrate if on track, warn if overspending)
-2. Spending patterns (which categories need attention)
-3. Savings opportunities (where to cut back)
-4. Subscription optimization (if relevant)
-
-Return ONLY valid JSON, no additional text.`;
+1. Budget status (on track/overspending)
+2. Top spending categories
+3. Forecast based on burn rate and days left
+4. Subscription reminders if applicable
+5. Actionable savings suggestions`;
 }
