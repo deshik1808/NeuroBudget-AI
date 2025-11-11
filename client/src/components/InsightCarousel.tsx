@@ -29,9 +29,16 @@ export function InsightCarousel({ cards, isLoading, onRetry }: InsightCarouselPr
   const [isPaused, setIsPaused] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const totalCards = cards.length;
+
+  // Clamp currentIndex when cards array shrinks
+  useEffect(() => {
+    if (totalCards > 0 && currentIndex >= totalCards) {
+      setCurrentIndex(totalCards - 1);
+    }
+  }, [totalCards, currentIndex]);
 
   // Auto-rotate timer
   useEffect(() => {
