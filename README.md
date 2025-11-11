@@ -1,4 +1,4 @@
-# SmartBudget.AI
+# NeuroBudget AI
 
 A personal finance management application for Indian users with AI-powered financial insights.
 
@@ -127,7 +127,7 @@ The app uses PostgreSQL with the following environment variables (auto-configure
 ## Project Structure
 
 ```
-smartbudget-ai/
+neurobudget-ai/
 ├── client/               # Frontend React application
 │   └── src/
 │       ├── components/   # Reusable UI components

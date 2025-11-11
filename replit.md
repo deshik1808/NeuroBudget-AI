@@ -1,8 +1,8 @@
-# SmartBudget.AI
+# NeuroBudget AI
 
 ## Overview
 
-SmartBudget.AI is a personal finance management application designed to help users track income, expenses, budgets, and subscriptions. It provides AI-powered insights to facilitate better financial decisions and spending habit management. The project features multi-user authentication via Supabase with row-level security. Recently underwent a comprehensive premium redesign featuring glass-morphism effects, editorial typography (Inter Tight, Satoshi), and emotional design principles while maintaining all existing functionality.
+NeuroBudget AI is a personal finance management application designed to help users track income, expenses, budgets, and subscriptions. It provides AI-powered insights to facilitate better financial decisions and spending habit management. The project features multi-user authentication via Supabase with row-level security. Recently underwent a comprehensive premium redesign featuring glass-morphism effects, editorial typography (Inter Tight, Satoshi), and emotional design principles while maintaining all existing functionality.
 
 ## User Preferences
 
