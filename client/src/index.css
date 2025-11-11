@@ -310,11 +310,23 @@
   }
 
   .gradient-insights {
-    background: linear-gradient(135deg, #E8FFF3 0%, #FFFFFF 100%);
+    background: linear-gradient(135deg, 
+      hsl(var(--background)) 0%, 
+      hsl(var(--card)) 100%
+    );
+    position: relative;
   }
 
-  .dark .gradient-insights {
-    background: linear-gradient(135deg, rgba(0, 255, 179, 0.1) 0%, rgba(22, 196, 127, 0.05) 100%);
+  .gradient-insights::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(135deg, 
+      hsl(var(--primary) / 0.05) 0%, 
+      transparent 100%
+    );
+    pointer-events: none;
   }
 
   /* Skeleton shimmer loader */
