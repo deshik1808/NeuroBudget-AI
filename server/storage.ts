@@ -5,9 +5,12 @@ import {
   type InsertBudget,
   type Subscription,
   type InsertSubscription,
+  type Category,
+  type InsertCategory,
   transactions,
   budgets,
-  subscriptions
+  subscriptions,
+  categories
 } from "@shared/schema";
 import { db } from "../db";
 import { eq, and, gte, lte, sql } from "drizzle-orm";
@@ -33,6 +36,13 @@ export interface IStorage {
   getSubscriptionById(id: string): Promise<Subscription | undefined>;
   updateSubscription(id: string, subscription: Partial<InsertSubscription>): Promise<Subscription | undefined>;
   deleteSubscription(id: string): Promise<boolean>;
+
+  // Categories
+  createCategory(category: InsertCategory): Promise<Category>;
+  getCategories(type?: string): Promise<Category[]>;
+  getCategoryById(id: string): Promise<Category | undefined>;
+  updateCategory(id: string, category: Partial<InsertCategory>): Promise<Category | undefined>;
+  deleteCategory(id: string): Promise<boolean>;
 
   // Analytics
   getDashboardMetrics(month: string): Promise<{
@@ -91,7 +101,8 @@ export class DbStorage implements IStorage {
   async createBudget(budget: InsertBudget): Promise<Budget> {
     const [result] = await db.insert(budgets).values({
       ...budget,
-      allocated: budget.allocated.toString(),
+      totalBudget: budget.totalBudget.toString(),
+      categoryLimits: JSON.stringify(budget.categoryLimits || {}),
     }).returning();
     return result;
   }
@@ -110,8 +121,11 @@ export class DbStorage implements IStorage {
 
   async updateBudget(id: string, budget: Partial<InsertBudget>): Promise<Budget | undefined> {
     const updateData: any = { ...budget };
-    if (budget.allocated !== undefined) {
-      updateData.allocated = budget.allocated.toString();
+    if (budget.totalBudget !== undefined) {
+      updateData.totalBudget = budget.totalBudget.toString();
+    }
+    if (budget.categoryLimits !== undefined) {
+      updateData.categoryLimits = JSON.stringify(budget.categoryLimits);
     }
     const [result] = await db.update(budgets)
       .set(updateData)
@@ -160,6 +174,39 @@ export class DbStorage implements IStorage {
     return result.rowCount ? result.rowCount > 0 : false;
   }
 
+  // Categories
+  async createCategory(category: InsertCategory): Promise<Category> {
+    const [result] = await db.insert(categories).values(category).returning();
+    return result;
+  }
+
+  async getCategories(type?: string): Promise<Category[]> {
+    if (type) {
+      return db.select().from(categories)
+        .where(eq(categories.type, type))
+        .orderBy(categories.name);
+    }
+    return db.select().from(categories).orderBy(categories.name);
+  }
+
+  async getCategoryById(id: string): Promise<Category | undefined> {
+    const [result] = await db.select().from(categories).where(eq(categories.id, id));
+    return result;
+  }
+
+  async updateCategory(id: string, category: Partial<InsertCategory>): Promise<Category | undefined> {
+    const [result] = await db.update(categories)
+      .set(category)
+      .where(eq(categories.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteCategory(id: string): Promise<boolean> {
+    const result = await db.delete(categories).where(eq(categories.id, id));
+    return result.rowCount ? result.rowCount > 0 : false;
+  }
+
   // Analytics
   async getDashboardMetrics(month: string): Promise<{
     income: number;
@@ -190,7 +237,7 @@ export class DbStorage implements IStorage {
 
     // Calculate total budget allocated
     const monthBudgets = await this.getBudgets(month);
-    const totalBudget = monthBudgets.reduce((sum, b) => sum + parseFloat(b.allocated), 0);
+    const totalBudget = monthBudgets.reduce((sum, b) => sum + parseFloat(b.totalBudget), 0);
     const remaining = totalBudget - expenses;
 
     return {
