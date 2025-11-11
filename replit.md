@@ -26,10 +26,20 @@ Preferred communication style: Simple, everyday language.
   - TransactionList with type badges (income/expense), INR formatting, soft-fail error UI
   - Dashboard uses date utilities for month calculations
   - All components tested with architect approval
+✅ **Budgets feature completed:**
+  - BudgetEditor rewritten for new schema (totalBudget + JSON categoryLimits)
+  - Enforces budget-first workflow (must set total budget before adding category limits)
+  - Validates sum of category limits <= total budget (shows error toast if exceeded)
+  - Shows progress bars per category with overspend alerts (AlertCircle icon)
+  - INR currency formatting, inline edit forms with save/cancel
+  - Architect approved
+✅ **Subscriptions feature completed:**
+  - Updated to use new field names (active, frequency, nextDue)
+  - Shows subscription status with active/inactive badges
+  - INR currency formatting for amounts
+  - Displays next due date and billing frequency
 
 **Remaining Work:**
-🔨 Update BudgetEditor component to work with totalBudget + categoryLimits JSON schema
-🔨 Update Subscriptions component to use frequency, nextDue, active fields
 🔨 Update AiInsights component for new budget schema
 🔨 Run Supabase SQL to create tables with RLS policies
 🔨 Test end-to-end authentication and data isolation
@@ -103,13 +113,19 @@ Preferred communication style: Simple, everyday language.
 - Soft-fail UI: Shows user-friendly error message if query fails
 
 **Budgets Table**
-- Category-based monthly budget allocations
+- Monthly budget with total amount and category-specific limits
 - Month stored as "YYYY-MM" format for easy filtering
-- Supports budget vs. actual spending comparisons
+- Structure: `{ month: "2025-01", totalBudget: 50000, categoryLimits: {"groceries": 15000, "utilities": 5000} }`
+- Category limits stored as JSON object (flat key-value pairs)
+- User-scoped queries via Supabase RLS (all budgets filtered by user_id)
+- Supports budget vs. actual spending comparisons with progress bars
+- Validates sum of category limits <= total budget
 
 **Subscriptions Table**
-- Recurring payment tracking
-- Fields for name, amount, billing cycle, and next billing date
+- Recurring payment tracking with active/inactive status
+- Fields: name, amount, frequency (monthly/yearly), nextDue (date), active (boolean)
+- User-scoped queries via Supabase RLS (all subscriptions filtered by user_id)
+- INR currency formatting for amounts
 - Enables subscription cost forecasting and management
 
 **Analytics**
