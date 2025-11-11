@@ -136,6 +136,24 @@ export function InsightCarousel({ cards, isLoading, onRetry }: InsightCarouselPr
   }
 
   const currentCard = cards[safeIndex];
+  
+  // Guard against undefined card (shouldn't happen but safety check)
+  if (!currentCard) {
+    return (
+      <Card className="w-full" data-testid="insight-carousel-empty">
+        <CardContent className="flex items-center justify-center min-h-[200px]">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <Lightbulb className="h-12 w-12 text-muted-foreground" />
+            <div>
+              <p className="font-medium">No insights available</p>
+              <p className="text-sm text-muted-foreground">Please wait...</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+  
   const Icon = ICON_MAP[currentCard.type];
   const severityClass = SEVERITY_COLORS[currentCard.severity];
 
