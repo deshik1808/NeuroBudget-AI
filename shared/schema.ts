@@ -75,28 +75,3 @@ export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
 
 export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
 export type Subscription = typeof subscriptions.$inferSelect;
-
-// Categories table
-export const categories = pgTable("categories", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull(),
-  name: text("name").notNull(),
-  type: text("type").notNull(), // "income" or "expense"
-  color: text("color").notNull().default("#3b82f6"), // hex color for UI
-  isDefault: boolean("is_default").notNull().default(false),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
-});
-
-export const insertCategorySchema = createInsertSchema(categories).omit({
-  id: true,
-  userId: true,
-  createdAt: true,
-}).extend({
-  name: z.string().min(1).max(50),
-  type: z.enum(["income", "expense"]),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#3b82f6"),
-  isDefault: z.boolean().default(false),
-});
-
-export type InsertCategory = z.infer<typeof insertCategorySchema>;
-export type Category = typeof categories.$inferSelect;

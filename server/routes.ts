@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertTransactionSchema, insertBudgetSchema, insertSubscriptionSchema, insertCategorySchema } from "@shared/schema";
+import { insertTransactionSchema, insertBudgetSchema, insertSubscriptionSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Transactions API
@@ -173,64 +173,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const success = await storage.deleteSubscription(req.params.id);
       if (!success) {
         return res.status(404).json({ error: "Subscription not found" });
-      }
-      res.json({ success: true });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Categories API
-  app.post("/api/categories", async (req, res) => {
-    try {
-      const validatedData = insertCategorySchema.parse(req.body);
-      const category = await storage.createCategory(validatedData);
-      res.json(category);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  app.get("/api/categories", async (req, res) => {
-    try {
-      const { type } = req.query;
-      const categories = await storage.getCategories(type as string | undefined);
-      res.json(categories);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.get("/api/categories/:id", async (req, res) => {
-    try {
-      const category = await storage.getCategoryById(req.params.id);
-      if (!category) {
-        return res.status(404).json({ error: "Category not found" });
-      }
-      res.json(category);
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.patch("/api/categories/:id", async (req, res) => {
-    try {
-      const validatedData = insertCategorySchema.partial().parse(req.body);
-      const category = await storage.updateCategory(req.params.id, validatedData);
-      if (!category) {
-        return res.status(404).json({ error: "Category not found" });
-      }
-      res.json(category);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  app.delete("/api/categories/:id", async (req, res) => {
-    try {
-      const success = await storage.deleteCategory(req.params.id);
-      if (!success) {
-        return res.status(404).json({ error: "Category not found" });
       }
       res.json({ success: true });
     } catch (error: any) {

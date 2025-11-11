@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,8 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Transaction, InsertTransaction, Category } from "@shared/schema";
-import { getCategories } from "@/lib/supabase-db";
+import type { Transaction, InsertTransaction } from "@shared/schema";
 
 const formSchema = z.object({
   type: z.enum(["income", "expense"]),
@@ -74,12 +72,6 @@ export default function TransactionFormDialog({
   });
 
   const selectedType = form.watch("type");
-  
-  // Fetch categories based on selected type
-  const { data: categories = [], isLoading: categoriesLoading } = useQuery<Category[]>({
-    queryKey: ["categories", selectedType],
-    queryFn: () => getCategories(selectedType),
-  });
 
   useEffect(() => {
     if (open && transaction) {
@@ -203,15 +195,28 @@ export default function TransactionFormDialog({
                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-transaction-category">
-                        <SelectValue placeholder={categoriesLoading ? "Loading categories..." : "Select category"} />
+                        <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {categories.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.name}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
+                      {selectedType === "income" ? (
+                        <>
+                          <SelectItem value="salary">Salary</SelectItem>
+                          <SelectItem value="freelance">Freelance</SelectItem>
+                          <SelectItem value="investments">Investments</SelectItem>
+                          <SelectItem value="other-income">Other</SelectItem>
+                        </>
+                      ) : (
+                        <>
+                          <SelectItem value="rent">Rent</SelectItem>
+                          <SelectItem value="groceries">Groceries</SelectItem>
+                          <SelectItem value="transport">Transport</SelectItem>
+                          <SelectItem value="utilities">Utilities</SelectItem>
+                          <SelectItem value="entertainment">Entertainment</SelectItem>
+                          <SelectItem value="misc">Misc</SelectItem>
+                          <SelectItem value="subscriptions">Subscriptions</SelectItem>
+                        </>
+                      )}
                     </SelectContent>
                   </Select>
                   <FormMessage />
