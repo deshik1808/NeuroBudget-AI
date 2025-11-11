@@ -32,8 +32,11 @@ function Router() {
     <Switch>
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
-      <Route path="/">
+      <Route path="/dashboard">
         {() => <ProtectedRoute component={Dashboard} />}
+      </Route>
+      <Route path="/">
+        {() => <Redirect to="/dashboard" />}
       </Route>
       <Route component={NotFound} />
     </Switch>
