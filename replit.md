@@ -30,11 +30,13 @@ Preferred communication style: Simple, everyday language.
   - Dashboard uses date utilities for month calculations
   - All components tested with architect approval
 ✅ **Budgets feature completed:**
-  - BudgetEditor rewritten for new schema (totalBudget + JSON categoryLimits)
-  - Enforces budget-first workflow (must set total budget before adding category limits)
-  - Validates sum of category limits <= total budget (shows error toast if exceeded)
-  - Shows progress bars per category with overspend alerts (AlertCircle icon)
-  - INR currency formatting, inline edit forms with save/cancel
+  - BudgetEditor rewritten for fixed 7-category system: Rent, Groceries, Transport, Utilities, Entertainment, Misc, Subscriptions
+  - All 7 categories initialized to ₹0 on budget creation (totalBudget + JSON categoryLimits)
+  - Inline editing per category with individual save/cancel buttons
+  - Validates sum of category limits <= total budget (non-blocking warning via toast)
+  - Shows progress bars per category with overspend alerts (red AlertCircle icon when spent > limit)
+  - Case-insensitive transaction category matching for spend aggregation
+  - INR currency formatting throughout
   - Architect approved
 ✅ **Subscriptions feature completed:**
   - Updated to use new field names (active, frequency, nextDue)
@@ -65,14 +67,34 @@ Preferred communication style: Simple, everyday language.
   - Transactions, Budgets, and Subscriptions all working correctly
   - No more "column not found" errors
 
+✅ **Dashboard "Over Budget" Badge:**
+  - Remaining Budget card shows red "Over budget" badge when remaining < 0
+  - Badge conditionally rendered only when metrics.remaining is negative
+  - Uses destructive variant for visual prominence
+  - Calculation: Remaining = total_budget - sum(expenses for current month)
+  - E2E tested and architect approved
+
+✅ **Category Synchronization:**
+  - Fixed categories synchronized across BudgetEditor, AddTransactionForm, and TransactionFormDialog
+  - All expense transaction categories: rent, groceries, transport, utilities, entertainment, misc, subscriptions (lowercase values)
+  - Category matching uses case-insensitive comparison
+  - E2E tested and verified
+
+✅ **Routing Enhancement:**
+  - Added explicit `/dashboard` route for better semantics
+  - Root `/` path redirects to `/dashboard`
+  - Maintains ProtectedRoute authentication wrapper
+
 **Remaining Work:**
 🔨 Update AiInsights component for new budget schema
 🔨 Test end-to-end authentication and data isolation
+🔨 (Optional) Extract shared category constants to shared/constants.ts to prevent future drift
 
 **Schema Changes:**
-- Budgets: Changed from per-category rows to monthly budget + JSON category limits
+- Budgets: Changed from per-category rows to monthly budget + JSON category limits with 7 fixed categories
 - Subscriptions: Field renames (billingCycle→frequency, nextDueDate→nextDue, status→active)
-- Transactions: Added note field (renamed from description)
+- Transactions: Added note field (renamed from description), expense categories fixed to match budget categories
+- **Fixed Categories:** ['Rent','Groceries','Transport','Utilities','Entertainment','Misc','Subscriptions']
 
 ## System Architecture
 
