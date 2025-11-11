@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { AlertCircle, Edit2, X, Check } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { AlertCircle, Edit2, X, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Budget, Transaction, InsertBudget } from "@shared/schema";
@@ -31,6 +32,8 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
   const [isEditingTotal, setIsEditingTotal] = useState(false);
   const [totalBudgetInput, setTotalBudgetInput] = useState("");
   const [editingLimits, setEditingLimits] = useState<Record<string, string>>({});
+  const [isExpanded, setIsExpanded] = useState(false);
+  const ITEMS_TO_SHOW = 4;
 
   // Fetch budget for current month
   const { data: budgets = [], isLoading: budgetsLoading } = useQuery<Budget[]>({
@@ -261,7 +264,7 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
         <>
           <h3 className="text-base font-medium mb-4">Category Limits</h3>
           <div className="space-y-3">
-            {FIXED_CATEGORIES.map((category) => {
+            {FIXED_CATEGORIES.slice(0, ITEMS_TO_SHOW).map((category) => {
               const limit = categoryLimits[category] || 0;
               const spent = getSpentAmount(category);
               const percentage = limit > 0 ? (spent / limit) * 100 : 0;
@@ -364,7 +367,137 @@ export default function BudgetEditor({ currentMonth }: BudgetEditorProps) {
                 </div>
               );
             })}
+            {FIXED_CATEGORIES.length > ITEMS_TO_SHOW && (
+              <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+                <CollapsibleContent className="space-y-3">
+                  {FIXED_CATEGORIES.slice(ITEMS_TO_SHOW).map((category) => {
+                    const limit = categoryLimits[category] || 0;
+                    const spent = getSpentAmount(category);
+                    const percentage = limit > 0 ? (spent / limit) * 100 : 0;
+                    const isOverBudget = spent > limit && limit > 0;
+                    const isEditing = category in editingLimits;
+
+                    return (
+                      <div
+                        key={category}
+                        className="rounded-lg border p-4 space-y-2"
+                        data-testid={`card-category-${category.toLowerCase()}`}
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h4 className="font-medium" data-testid={`text-category-name-${category.toLowerCase()}`}>
+                                {category}
+                              </h4>
+                              {isOverBudget && (
+                                <AlertCircle
+                                  className="h-4 w-4 text-destructive"
+                                  aria-label="Over budget"
+                                />
+                              )}
+                            </div>
+                            {isEditing ? (
+                              <div className="flex gap-2 mt-2">
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  placeholder="0.00"
+                                  value={editingLimits[category]}
+                                  onChange={(e) => setEditingLimits(prev => ({ ...prev, [category]: e.target.value }))}
+                                  data-testid={`input-limit-${category.toLowerCase()}`}
+                                  className="w-32"
+                                />
+                                <Button
+                                  size="sm"
+                                  onClick={() => handleUpdateCategoryLimit(category)}
+                                  data-testid={`button-save-limit-${category.toLowerCase()}`}
+                                  disabled={updateBudgetMutation.isPending}
+                                >
+                                  <Check className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setEditingLimits(prev => {
+                                    const newLimits = { ...prev };
+                                    delete newLimits[category];
+                                    return newLimits;
+                                  })}
+                                  data-testid={`button-cancel-limit-${category.toLowerCase()}`}
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <p className="text-sm text-muted-foreground" data-testid={`text-category-amounts-${category.toLowerCase()}`}>
+                                <span className="font-mono font-semibold">
+                                  ₹{spent.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>{" "}
+                                of{" "}
+                                <span className="font-mono">
+                                  ₹{limit.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                </span>
+                              </p>
+                            )}
+                          </div>
+                          {!isEditing && (
+                            <div className="flex items-start gap-2">
+                              <p
+                                className={`text-sm font-semibold ${
+                                  isOverBudget ? "text-destructive" : "text-muted-foreground"
+                                }`}
+                                data-testid={`text-percentage-${category.toLowerCase()}`}
+                              >
+                                {percentage.toFixed(0)}%
+                              </p>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setEditingLimits(prev => ({ ...prev, [category]: limit.toString() }))}
+                                data-testid={`button-edit-${category.toLowerCase()}`}
+                                aria-label={`Edit ${category} limit`}
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                        {!isEditing && limit > 0 && (
+                          <Progress
+                            value={Math.min(percentage, 100)}
+                            className="h-2"
+                            aria-label={`Budget progress for ${category}`}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </CollapsibleContent>
+              </Collapsible>
+            )}
           </div>
+          {FIXED_CATEGORIES.length > ITEMS_TO_SHOW && (
+            <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+              <CollapsibleTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-full mt-4"
+                  data-testid="button-toggle-categories"
+                >
+                  {isExpanded ? (
+                    <>
+                      Show Less <ChevronUp className="ml-2 h-4 w-4" />
+                    </>
+                  ) : (
+                    <>
+                      See All ({FIXED_CATEGORIES.length - ITEMS_TO_SHOW} more) <ChevronDown className="ml-2 h-4 w-4" />
+                    </>
+                  )}
+                </Button>
+              </CollapsibleTrigger>
+            </Collapsible>
+          )}
         </>
       ) : (
         <div className="py-8 text-center text-muted-foreground">
