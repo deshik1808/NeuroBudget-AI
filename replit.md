@@ -1,0 +1,122 @@
+# SmartBudget.AI
+
+## Overview
+
+SmartBudget.AI is a personal finance management application that helps users track income, expenses, budgets, and subscriptions. The application provides AI-powered insights to help users make better financial decisions and stay on top of their spending habits. Built with a modern tech stack, it offers a responsive, data-intensive interface optimized for financial data visualization and management.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System**
+- React 18 with TypeScript for type-safe component development
+- Vite as the build tool and development server for fast HMR and optimized production builds
+- Wouter for lightweight client-side routing
+
+**UI Component Strategy**
+- shadcn/ui component library (New York style) with Radix UI primitives for accessible, customizable components
+- Tailwind CSS for utility-first styling with custom design tokens
+- Design system follows Fluent Design principles optimized for data-intensive financial applications
+- Typography: Inter for primary text, JetBrains Mono for numerical displays and amounts
+
+**State Management**
+- TanStack Query (React Query) for server state management, data fetching, and caching
+- Local component state with React hooks for UI state
+- Query invalidation strategy ensures data consistency across related views (transactions, budgets, dashboard metrics)
+
+**Key Design Decisions**
+- Custom color system using HSL with CSS variables for theme support
+- Component-based architecture with separation of concerns (presentational vs. container components)
+- Responsive grid layouts (1-column mobile, 2-column tablet, 4-column desktop for dashboard cards)
+- Forms use react-hook-form with Zod validation for type-safe form handling
+
+### Backend Architecture
+
+**Server Framework**
+- Express.js with TypeScript running on Node.js
+- ESM module system for modern JavaScript features
+- Custom middleware for request logging and JSON parsing with raw body capture
+
+**API Design**
+- RESTful API structure with resource-based endpoints
+- Standard HTTP methods (GET, POST, PATCH, DELETE) for CRUD operations
+- Validation using Zod schemas shared between client and server
+- Error handling with appropriate HTTP status codes and JSON error responses
+
+**Database Layer**
+- Drizzle ORM for type-safe database queries and schema management
+- Schema-first approach with TypeScript inference
+- Three main entities: Transactions, Budgets, and Subscriptions
+- UUID primary keys generated at database level using `gen_random_uuid()`
+- Date-based filtering for time-scoped queries (monthly views)
+
+**Key Architectural Patterns**
+- Repository pattern via storage abstraction layer (IStorage interface)
+- Schema validation at API boundary using Zod schemas generated from Drizzle schemas
+- Shared types between client and server via `shared/schema.ts`
+- Separation of concerns: routes handle HTTP, storage handles data access
+
+### Data Model
+
+**Transactions Table**
+- Stores income and expense records with amount, type, category, description, and date
+- Supports date range queries for monthly/custom period filtering
+- Numeric precision: 10 digits with 2 decimal places for currency values
+
+**Budgets Table**
+- Category-based monthly budget allocations
+- Month stored as "YYYY-MM" format for easy filtering
+- Supports budget vs. actual spending comparisons
+
+**Subscriptions Table**
+- Recurring payment tracking
+- Fields for name, amount, billing cycle, and next billing date
+- Enables subscription cost forecasting and management
+
+**Analytics**
+- Dashboard metrics endpoint aggregates income, expenses, balance, and remaining budget by month
+- Real-time calculations based on transaction data within specified date ranges
+- Client-side insight generation based on budget utilization and spending patterns
+
+## External Dependencies
+
+### Database
+- **Neon Serverless PostgreSQL**: Cloud-hosted PostgreSQL database accessed via HTTP
+- Connection managed through `@neondatabase/serverless` driver
+- Environment variable `DATABASE_URL` required for database connectivity
+- Drizzle Kit used for schema migrations and push operations
+
+### UI Libraries
+- **Radix UI**: Headless UI component primitives (20+ component packages)
+- **Lucide React**: Icon library for consistent iconography
+- **date-fns**: Date manipulation and formatting utilities
+- **cmdk**: Command palette component for keyboard-driven interactions
+- **embla-carousel-react**: Carousel/slider functionality
+- **recharts**: Charting library for data visualization (imported but usage pending)
+
+### Development Tools
+- **TypeScript**: Type checking and enhanced developer experience
+- **Vite**: Development server with HMR and production bundler
+- **esbuild**: Server-side bundling for production builds
+- **PostCSS & Autoprefixer**: CSS processing pipeline
+- **Replit plugins**: Development banner, error overlay, and cartographer for Replit environment
+
+### Validation & Forms
+- **Zod**: Schema validation library used across client and server
+- **react-hook-form**: Form state management and validation
+- **@hookform/resolvers**: Bridge between react-hook-form and Zod
+- **drizzle-zod**: Generate Zod schemas from Drizzle table definitions
+
+### Session Management
+- **connect-pg-simple**: PostgreSQL session store (dependency present but implementation pending)
+- Future authentication/session handling architecture
+
+### Styling Dependencies
+- **Tailwind CSS**: Utility-first CSS framework
+- **tailwindcss-animate**: Animation utilities
+- **class-variance-authority**: Type-safe variant management for components
+- **clsx & tailwind-merge**: Utility for conditional className composition
