@@ -12,7 +12,7 @@ export default function AiInsights({ currentMonth }: AiInsightsProps) {
   const { user } = useAuth();
   
   // Fetch AI-powered insights
-  const { data: cards = [], isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["insights", currentMonth],
     queryFn: async () => {
       return getInsightCards({ yearMonth: currentMonth });
@@ -23,8 +23,9 @@ export default function AiInsights({ currentMonth }: AiInsightsProps) {
     refetchOnWindowFocus: false,
   });
 
-  const hasApiKey = !!import.meta.env.VITE_GEMINI_API_KEY;
-  const showFallbackNotice = error || !hasApiKey;
+  const cards = data?.cards || [];
+  const isAiFallback = data?.isAiFallback ?? false;
+  const showFallbackNotice = error || isAiFallback;
 
   return (
     <div className="space-y-4" data-testid="ai-insights-section">

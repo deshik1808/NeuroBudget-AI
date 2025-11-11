@@ -7,13 +7,18 @@ import type { SummaryInput } from "@/lib/prompts";
 import { supabase } from "@/lib/supabase";
 
 interface CacheEntry {
-  cards: InsightCard[];
+  result: GetInsightCardsResult;
   timestamp: number;
 }
 
 interface GetInsightCardsParams {
   userId?: string;
   yearMonth: string;
+}
+
+export interface GetInsightCardsResult {
+  cards: InsightCard[];
+  isAiFallback: boolean; // true if using fallback cards (no API key or AI failed)
 }
 
 // In-memory cache with 10-minute TTL
@@ -111,12 +116,12 @@ function generateFallbackCards(summary: SummaryInput): InsightCard[] {
  * Get insight cards for a user and month with caching
  * 
  * @param params - userId (optional, uses authenticated user) and yearMonth (YYYY-MM)
- * @returns Array of 3-5 InsightCard objects
+ * @returns Object with cards array and isAiFallback flag
  * 
  * @example
- * const cards = await getInsightCards({ yearMonth: "2025-11" });
+ * const { cards, isAiFallback } = await getInsightCards({ yearMonth: "2025-11" });
  */
-export async function getInsightCards(params: GetInsightCardsParams): Promise<InsightCard[]> {
+export async function getInsightCards(params: GetInsightCardsParams): Promise<GetInsightCardsResult> {
   const { yearMonth } = params;
 
   // Use provided userId or get authenticated user
@@ -139,7 +144,7 @@ export async function getInsightCards(params: GetInsightCardsParams): Promise<In
 
   if (cached && (now - cached.timestamp) < CACHE_TTL_MS) {
     console.log(`[Insights] Cache hit for ${cacheKey}`);
-    return cached.cards;
+    return cached.result;
   }
 
   console.log(`[Insights] Cache miss for ${cacheKey}, fetching fresh data`);
@@ -155,13 +160,18 @@ export async function getInsightCards(params: GetInsightCardsParams): Promise<In
       console.warn("[Insights] API key not configured, using fallback cards");
       const fallbackCards = generateFallbackCards(summary);
       
-      // Cache fallback cards
-      cache.set(cacheKey, {
+      const result: GetInsightCardsResult = {
         cards: fallbackCards,
+        isAiFallback: true,
+      };
+      
+      // Cache fallback result
+      cache.set(cacheKey, {
+        result,
         timestamp: now,
       });
 
-      return fallbackCards;
+      return result;
     }
 
     // Step 3: Build prompt
@@ -176,24 +186,36 @@ export async function getInsightCards(params: GetInsightCardsParams): Promise<In
       console.error("[Insights] AI generation failed:", error);
       // Fallback to local cards on AI error
       const fallbackCards = generateFallbackCards(summary);
-      cache.set(cacheKey, {
+      
+      const result: GetInsightCardsResult = {
         cards: fallbackCards,
+        isAiFallback: true,
+      };
+      
+      cache.set(cacheKey, {
+        result,
         timestamp: now,
       });
-      return fallbackCards;
+      
+      return result;
     }
 
     // Step 5: Parse AI response
     const cards = parseCards(aiResponse, summary);
 
+    const result: GetInsightCardsResult = {
+      cards,
+      isAiFallback: false,
+    };
+
     // Step 6: Cache and return
     cache.set(cacheKey, {
-      cards,
+      result,
       timestamp: now,
     });
 
     console.log(`[Insights] Successfully generated ${cards.length} cards for ${cacheKey}`);
-    return cards;
+    return result;
 
   } catch (error) {
     console.error("[Insights] Error generating cards:", error);
@@ -208,7 +230,10 @@ export async function getInsightCards(params: GetInsightCardsParams): Promise<In
       },
     ];
 
-    return fallbackCards;
+    return {
+      cards: fallbackCards,
+      isAiFallback: true,
+    };
   }
 }
 
