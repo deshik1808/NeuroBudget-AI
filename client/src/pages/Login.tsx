@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Wallet } from "lucide-react";
+import logoImage from "@assets/Web_Logo_Neuro Budget_1762882991804.jpg";
 
 export default function Login() {
   const [, setLocation] = useLocation();
@@ -49,14 +49,18 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <Card className="w-full max-w-md">
+      <Card className="w-full max-w-md glass-card">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <Wallet className="w-8 h-8 text-primary" />
-            </div>
+            <img 
+              src={logoImage} 
+              alt="NeuroBudget AI Logo" 
+              className="h-16 w-16 rounded-full object-cover ring-2 ring-primary/30 shadow-lg"
+            />
           </div>
-          <CardTitle className="text-2xl font-bold">SmartBudget.AI</CardTitle>
+          <CardTitle className="text-2xl font-bold bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
+            NeuroBudget AI
+          </CardTitle>
           <CardDescription>Sign in to manage your finances</CardDescription>
         </CardHeader>
         <CardContent>

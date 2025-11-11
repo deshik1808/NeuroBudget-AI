@@ -7,6 +7,7 @@ import { useLocation } from "wouter";
 import { startOfMonth, endOfMonth } from "@/utils/date";
 import { createCSVBlob, downloadBlob, type CSVRow } from "@/utils/csv";
 import { useState } from "react";
+import logoImage from "@assets/Web_Logo_Neuro Budget_1762882991804.jpg";
 
 interface HeaderProps {
   onMonthChange: (newMonth: Date) => void;
@@ -112,7 +113,16 @@ export default function Header({ onMonthChange, currentMonth }: HeaderProps) {
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold">SmartBudget.AI</h1>
+          <div className="flex items-center gap-3">
+            <img 
+              src={logoImage} 
+              alt="NeuroBudget AI Logo" 
+              className="h-10 w-10 rounded-full object-cover ring-2 ring-primary/20"
+            />
+            <h1 className="text-xl font-bold bg-gradient-to-r from-foreground to-primary bg-clip-text text-transparent">
+              NeuroBudget AI
+            </h1>
+          </div>
           <div
             className="flex items-center gap-2"
             role="group"
