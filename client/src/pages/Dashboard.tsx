@@ -96,6 +96,13 @@ export default function Dashboard() {
             </div>
           </section>
 
+          <section aria-labelledby="insights-heading">
+            <h2 id="insights-heading" className="sr-only">
+              AI-Powered Financial Insights
+            </h2>
+            <AiInsights currentMonth={currentMonth} />
+          </section>
+
           <section aria-labelledby="add-transaction-heading">
             <h2 id="add-transaction-heading" className="sr-only">
               Add New Transaction
@@ -124,13 +131,6 @@ export default function Dashboard() {
               Active Subscriptions
             </h2>
             <Subscriptions />
-          </section>
-
-          <section aria-labelledby="insights-heading">
-            <h2 id="insights-heading" className="sr-only">
-              AI-Powered Financial Insights
-            </h2>
-            <AiInsights currentMonth={currentMonth} />
           </section>
         </div>
       </main>
