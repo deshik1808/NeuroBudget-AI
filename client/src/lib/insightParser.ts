@@ -2,11 +2,26 @@ import type { InsightCard } from "@/types/insights";
 import type { SummaryInput } from "./prompts";
 
 /**
+ * Remove emojis from string to prevent layout breaks
+ */
+function stripEmojis(str: string): string {
+  // Remove emojis and other pictographic characters
+  // Using surrogate pair ranges for better compatibility
+  return str
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '') // Surrogate pairs (most emojis)
+    .replace(/[\u2600-\u27BF]/g, '') // Misc symbols
+    .replace(/[\uFE00-\uFE0F]/g, '') // Variation selectors
+    .trim();
+}
+
+/**
  * Sanitize and clamp string to max length
+ * Strips emojis to prevent layout issues
  */
 function sanitizeString(value: unknown, maxLength: number): string {
   if (typeof value !== "string") return "";
-  return value.slice(0, maxLength).trim();
+  const stripped = stripEmojis(value);
+  return stripped.slice(0, maxLength).trim();
 }
 
 /**
