@@ -109,12 +109,22 @@ export default function SubscriptionFormDialog({
   }, [open, subscription, mode, form]);
 
   const handleSubmit = (data: SubscriptionFormData) => {
+    // Validate amount is a valid numeric string
+    const amountStr = data.amount?.trim() || "";
+    if (!amountStr || !/^\d+(\.\d+)?$/.test(amountStr)) {
+      form.setError("amount", {
+        type: "manual",
+        message: "Enter a valid amount (numbers only)",
+      });
+      return;
+    }
+
     // Parse and validate amount
-    const amt = Number.parseFloat(data.amount || "0");
+    const amt = Number.parseFloat(amountStr);
     if (!Number.isFinite(amt) || amt <= 0) {
       form.setError("amount", {
         type: "manual",
-        message: "Enter a valid amount (> 0)",
+        message: "Amount must be greater than 0",
       });
       return;
     }
@@ -177,20 +187,7 @@ export default function SubscriptionFormDialog({
                       inputMode="numeric"
                       placeholder="0"
                       data-testid="input-subscription-amount"
-                      value={field.value}
-                      onChange={(e) => {
-                        let next = e.target.value;
-                        // Keep only digits and optional dot
-                        next = next.replace(/[^\d.]/g, "");
-                        // Ensure at most one decimal point
-                        const parts = next.split(".");
-                        if (parts.length > 2) {
-                          next = parts[0] + "." + parts.slice(1).join("");
-                        }
-                        // Strip leading zeros (but keep "0" or "0.")
-                        next = next.replace(/^0+(?=\d)/, "");
-                        field.onChange(next);
-                      }}
+                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
